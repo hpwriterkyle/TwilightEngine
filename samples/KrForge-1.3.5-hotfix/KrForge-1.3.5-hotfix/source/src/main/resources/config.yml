@@ -1,0 +1,69 @@
+# 全局设置与语言。功能配置分别在 reforge.yml / strengthen.yml / inherit.yml。
+# config-version 为配置格式标记，请勿手动修改。
+config-version: 2
+debug: false
+
+keep-lore-sections:
+  宝石:
+    start: " §f「§b宝石§f」"
+    end: " §f「§e前缀」"
+
+# 用于保留无法通过 start/end 判断的单行 Lore。
+# 例如旧装备为 [锋利符文]，新生成装备为 [空符文槽]，两行都包含“符文”，会用旧装备的符文行覆盖新装备的符文槽。
+keep-lore-lines:
+  runes:
+    contains: "符文"
+
+
+# 全功能的操作备份日志。
+forge:
+  operation-log: true
+
+language:
+  # 重铸消息（由原 lang.yml 迁移）。
+  reforge:
+    reforged: "§a已生成重铸结果"
+    random-result: "§a{item} §f{key} §a变为了 §e{value}"
+    reforge-change-result: "§a{item} §f{key} §7{old} §a变为了 §e{value}"
+    no-equip: "§c请先放入需要重铸的装备"
+    cant-reforge-equip: "§c该装备不能重铸"
+    no-stone: "§c请先放入重铸材料"
+    not-reforge-stone: "§c该物品不是可用重铸材料"
+    no-result: "§c没有可采用的重铸结果"
+    condition-failed: "§c该装备不满足此重铸石的使用条件"
+    reforge-processing: "§e重铸结果处理中，请稍候"
+    save-success: "§a已采用重铸结果"
+    discard-success: "§a已保留原装备"
+    reforge-preview-locked: "§c请先采用或放弃当前重铸结果"
+    affix-no-quality: "§c该装备没有品质，无法增加词缀"
+    affix-no-limit: "§c当前品质无法继续增加词缀"
+    affix-limit-reached: "§c当前品质的词缀数量已达上限"
+    affix-random-failed: "§c没有可用的随机词缀"
+    quick-reforge-success: "§a已快捷重铸"
+    quick-reforge-failed: "§c快捷重铸失败，材料未消耗"
+    use-new-gui: "§e请使用 /creforge 打开重铸界面"
+    refresh-success: "§a已按 SX-Item 最新配置刷新装备"
+    refresh-no-generator: "§c该装备没有可用的 SX-Item 配置"
+    refresh-no-lock: "§c该装备没有可保留的随机组锁定数据"
+    refresh-failed: "§c刷新装备失败，材料未消耗"
+  # 强化消息（由原 config.yml 的 messages 迁移）。
+  strengthen:
+    prefix: "&8[&6强化&8] "
+    no-permission: "&c你没有权限。"
+    reload: "&a配置已重载。"
+    player-only: "&c该命令只能由玩家执行。"
+    open: "&a已打开强化界面。"
+    put-equipment: "&c请放入需要强化的装备。"
+    put-stone: "&c请放入强化石。"
+    invalid-equipment: "&c该装备无法强化。"
+    invalid-level: "&c强化系数不是整数数字，无法强化。"
+    invalid-stone: "&c未识别该强化石。"
+    regenerate-failed: "&cSX-Item 重新生成装备失败，请确认该装备仍能被 SX-Item 识别。"
+    operation-error: "&c强化过程发生错误，请联系管理员查看后台日志。"
+    economy-unavailable: "&cVault 经济未加载，无法消耗金币。"
+    economy-no-funds: "&c金币不足，需要 {cost}。"
+    economy-failed: "&c扣除金币失败，请稍后再试。"
+    level-out-of-range: "&c该强化石只能强化 {min}-{max} 级装备，当前 {level} 级。"
+    success: "&a强化成功！当前强化等级：+{level}，成功率：{chance}%"
+    fail: "&c强化失败，当前强化等级仍为：+{level}，成功率：{chance}%"
+    no-space: "&c背包空间不足，请先清理背包。"

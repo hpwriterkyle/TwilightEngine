@@ -1,0 +1,69 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>cn.kr</groupId>
+    <artifactId>KrSkill</artifactId>
+    <version>1.10.1-twilight</version>
+    <packaging>jar</packaging>
+
+    <name>KrSkill</name>
+    <description>Bukkit 1.21.1 skill binding plugin integrated with MythicMobs.</description>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <krrogue.jar>D:/MCCodex/1.21.1/KrRogue/target/KrRogue-2.3.0.jar</krrogue.jar>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>spigotmc-repo</id>
+            <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <dependency><groupId>dev.twilight</groupId><artifactId>TwilightEngine-Bukkit</artifactId><version>0.5.0</version><scope>system</scope><systemPath>${project.basedir}/../../../bukkit/build/libs/TwilightEngine-Bukkit-0.5.0.jar</systemPath></dependency>
+        <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.14.2</version><scope>test</scope></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.2</version><scope>test</scope></dependency>
+        <dependency><groupId>cn.kr</groupId><artifactId>KrRogue</artifactId><version>2.3.0</version><scope>system</scope><systemPath>${krrogue.jar}</systemPath></dependency>
+        <dependency>
+            <groupId>org.spigotmc</groupId>
+            <artifactId>spigot-api</artifactId>
+            <version>1.21.1-R0.1-SNAPSHOT</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.lumine</groupId>
+            <artifactId>MythicMobs</artifactId>
+            <version>5.13.0</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/Downloads/MythicMobs-5.13.0.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.serverct.ersha</groupId>
+            <artifactId>AttributePlus</artifactId>
+            <version>3.3.3.5</version>
+            <scope>system</scope>
+            <systemPath>${user.home}/Downloads/AttributePlus-3.3.3.5.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>KrSkill-${project.version}</finalName>
+        <plugins>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version></plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>21</release>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

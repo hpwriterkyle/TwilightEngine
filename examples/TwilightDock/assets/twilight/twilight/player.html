@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><title>工具盘</title>
+<style>
+  body { margin: 0; pointer-events: none; font-size: 8px; color: #e9f5ff; }
+  #hotbar-track { position: fixed; top: 8px; left: 8px; background: #101c30ee;
+    box-sizing: border-box; width: 80px; padding: 5px; border-top: 2px solid #8ef0d1; }
+  header, footer { display: flex; justify-content: space-between; line-height: 9px; white-space: nowrap; }
+  header span { color: #8ef0d1; }
+  .grid { margin: 5px 0; display: grid; grid-template-columns: repeat(3, 22px); gap: 2px; }
+  slot { box-sizing: border-box; width: 22px; height: 22px; background: #23344b; border: 1px solid #374a62; }
+  slot.active { background: #375953; border: 2px solid #90f2ce; }
+  footer { color: #aebfd6; }
+  footer b { color: #ffdb96; }
+</style></head>
+<body>
+  <!-- Slot numbers are hotbar indices, not menu slot IDs. Missing meters keep vanilla drawing. -->
+  <aside id="hotbar-track" v-if="show.hotbar">
+    <header><div>工具盘</div><span>0{{ selected + 1 }}/09</span></header>
+    <div class="grid"><slot v-for="i in 9" :index="i - 1" :class="{active: selected === i - 1}"></slot></div>
+    <footer v-if="mainHand.maxDamage > 0"><div>剩余耐久</div><b>{{ mainHand.maxDamage - mainHand.damage }}</b></footer>
+    <footer v-if="mainHand.maxDamage === 0"><div>当前数量</div><b>{{ mainHand.count }}</b></footer>
+  </aside>
+</body></html>

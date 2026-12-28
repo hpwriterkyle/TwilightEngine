@@ -1,0 +1,7 @@
+id: tempered-edge
+display: '&6淬炼锋刃'
+skill: TemperedEdge
+type: ITEM
+material: IRON_INGOT
+name: '&f精炼铁锭'
+amount: 8

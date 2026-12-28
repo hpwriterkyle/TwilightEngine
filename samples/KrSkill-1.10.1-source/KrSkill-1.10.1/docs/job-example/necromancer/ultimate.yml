@@ -1,0 +1,12 @@
+skills:
+  army:
+    display: '&6亡者大军'
+    lore:
+      - '&7消耗100怒气召唤亡者大军。'
+    mythic-skill: Necromancer_Army
+    level: 1
+    # damage: '(level*0.16+2.0)*%ap_技能伤害加成%'
+    mana-cost: 0
+    cast-time: 0
+    rage-cost: 100
+    cooldown: 0

@@ -1,0 +1,34 @@
+name: KrSkill
+main: cn.kr.skill.KrSkillPlugin
+version: 1.10.1-twilight
+api-version: '1.21'
+depend:
+  - MythicMobs
+  - TwilightEngine
+softdepend:
+  - KrRogue
+  - KrMaker
+  - SX-Item
+  - KrDamageAP
+  - AttributePlus
+  - PlaceholderAPI
+  - Vault
+authors:
+  - Codex
+commands:
+  krskill:
+    aliases: [kskill, ks]
+    description: KrSkill main command.
+    usage: /krskill [open|job|attack|points|scroll [id]|learn|cast|roll|setmain|setjob|set|reload|hotreload]
+  svnow:
+    description: 立即结束死亡后的观察者模式。
+    usage: /svnow
+  svsetting:
+    aliases: [svset]
+    description: 打开死亡观察者模式设置。
+    usage: /svsetting
+permissions:
+  krskill.admin:
+    default: op
+  krskill.use:
+    default: true

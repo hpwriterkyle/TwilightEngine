@@ -1,0 +1,35 @@
+# 将本文件复制到 MythicMobs/Skills。KrSkill 技能需配置 skill-types: [projectile]。
+# krskillhit 的 skill 子技能必须同步执行伤害；延迟伤害请在延迟结束后再次包裹。
+KR_Projectile:
+  Skills:
+    - projectile{onHit=KR_ProjectileHit;v=12;i=1;hR=1;vR=1;mr=24} @targetLocation
+KR_ProjectileHit:
+  Skills:
+    - krskillhit{skill=KR_ImpactDamage} @trigger
+KR_ImpactDamage:
+  Skills:
+    - damage{amount=10} @target
+# 自定义多段攻击为每一段使用不同 hit-id，避免与同一命中回调重复。
+KR_TwoHits:
+  Skills:
+    - krskillhit{skill=KR_ImpactDamage;hit-id=first} @target
+    - delay 5
+    - krskillhit{skill=KR_ImpactDamage;hit-id=second} @target
+# 确认伤害由自己的免伤机制取消后，在反馈技能中上报 DODGE。
+KR_DodgeFeedback:
+  Skills:
+    - krskilldodge @trigger
+KR_MarkExplosion:
+  Skills:
+    - effect:particles{p=explosion;amount=1} @target
+    - damage{amount=20} @EntitiesNearOrigin{r=3}
+KR_BlockWave:
+  Skills:
+    - effect:particles{p=cloud;amount=25;hS=2;vS=0.2} @self
+    - damage{amount=8} @LivingEntitiesInRadius{r=3}
+KR_RollBlade:
+  Skills:
+    - damage{amount=6} @LivingEntitiesInRadius{r=2}
+KR_Protection:
+  Skills:
+    - effect:particles{p=totem_of_undying;amount=20;hS=0.5;vS=1} @self

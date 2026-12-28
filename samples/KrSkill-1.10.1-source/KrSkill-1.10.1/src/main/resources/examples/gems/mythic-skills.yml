@@ -1,0 +1,9 @@
+# 放入 MythicMobs 的 Skills 目录；需 KrDamageAP 1.0.3。
+KrSkill_Fireball:
+  Skills:
+    - 'krdamageap{basic=false;al="魔法伤害=<skill.var.temp_0>"} @target'
+
+# 怒气技能示例；消耗、冷却和等级由 KrSkill 处理。
+KrSkill_RageBurst:
+  Skills:
+    - 'krdamageap{basic=false;al="魔法伤害=<skill.var.temp_0>"} @EntitiesInRadius{r=5}

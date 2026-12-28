@@ -1,0 +1,92 @@
+# 示例文件不自动载入。将需要的 equipment/触发器合并到 lore-triggers.yml 后 /acp reload。
+# 每条成长词条必须独立填写 duration-ticks；示例数值只供调试。
+lore-triggers:
+  equipment:
+    blade:
+      lore-contains: ['装备ID: 刀光之刃']
+    shield:
+      lore-contains: ['装备ID: 反击之盾']
+    hunter:
+      lore-contains: ['装备ID: 狩猎徽记']
+  triggers:
+    projectile-echo:
+      enabled: false
+      equipment-id: blade
+      lore: '[追射]'
+      trigger: CAST
+      action: REPEAT
+      skill-types: [projectile]
+      chance: 25
+      cooldown-ticks: 20
+    blade-mark:
+      enabled: false
+      equipment-id: blade
+      lore: '[刀光印记]'
+      trigger: DAMAGE
+      action: MARK
+      duration-ticks: 200
+      max-stacks: 5
+      damage-per-stack: 2
+      full-stack-skill: KR_MarkExplosion
+      spread:
+        radius: 6
+        max-targets: 5
+        trigger-full: false
+    block-wave:
+      enabled: false
+      equipment-id: shield
+      lore: '[盾反]'
+      trigger: BLOCK
+      action: SKILL
+      skill: KR_BlockWave
+      cooldown-ticks: 40
+    dodge-crit:
+      enabled: false
+      equipment-id: shield
+      lore: '[闪避反击]'
+      trigger: DODGE
+      action: CRIT
+      duration-ticks: 100
+      crit-attribute: 暴击几率
+      crit-resist-attribute: 暴击抵抗
+      crit-dodge-attribute: 暴击闪避
+    roll-blade:
+      enabled: false
+      equipment-id: blade
+      lore: '[残影刀光]'
+      trigger: ROLL
+      action: SKILL
+      skill: KR_RollBlade
+      cooldown-ticks: 20
+    hurt-reduction:
+      enabled: false
+      equipment-id: shield
+      lore: '[坚韧]'
+      trigger: HURT
+      action: REDUCTION
+      hits: 3
+      window-ticks: 60
+      duration-ticks: 80
+      reduction-percent: 20
+    low-health-protection:
+      enabled: false
+      equipment-id: shield
+      lore: '[绝境保护]'
+      trigger: HURT
+      action: GUARD
+      health-percent: 30
+      cancel-damage: true
+      cooldown-ticks: 1200
+      skill: KR_Protection
+    hunting:
+      enabled: false
+      equipment-id: hunter
+      lore: '[狩猎成长]'
+      trigger: KILL
+      action: GROWTH
+      duration-ticks: 200 # 请按该词条设计填写；不是全局默认值
+      max-stacks: 5
+      damage-per-stack: 1
+      elite-display-contains: ['精英']
+      boss-display-contains: ['首领', 'BOSS']
+      boss-refresh-cooldowns: true

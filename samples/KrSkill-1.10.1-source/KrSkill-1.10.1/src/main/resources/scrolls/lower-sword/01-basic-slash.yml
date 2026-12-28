@@ -1,0 +1,5 @@
+id: basic-slash
+display: '&f基础斩击'
+skill: SwordSlash
+type: LEVEL
+amount: 5

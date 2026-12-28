@@ -1,0 +1,18 @@
+id: guardian
+name: '&b守护者'
+description:
+  - '&7坚守阵地，为自己和附近队友提供防护。'
+  - '&7默认 R 使用主动技能，T 使用怒气大招。'
+default: true
+passive-mythic-skill: guardian_passive_aura
+passive-interval: 1
+passive:
+  display: '&a守护之心'
+  lore:
+    - '&7自身双抗增加 10%。'
+    - '&7为周围 10 格内玩家提供 5% 双抗。'
+  attribute-lines:
+    - '物理防御: 10%'
+    - '魔法防御: 10%'
+active-skills: [guardian_command]
+rage-skill: guardian_bombardment

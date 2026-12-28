@@ -1,0 +1,21 @@
+skills:
+  deathbolt:
+    display: '&5死亡箭'
+    lore:
+      - '&7向目标发射死亡能量。'
+    mythic-skill: Necromancer_Deathbolt
+    level: 1
+    # damage: '(level*0.16+2.0)*%ap_技能伤害加成%'
+    mana-cost: 0
+    cast-time: 0
+    cooldown: 8
+  curse:
+    display: '&d衰弱诅咒'
+    lore:
+      - '&7诅咒附近敌人。'
+    mythic-skill: Necromancer_Curse
+    level: 1
+    # damage: '(level*0.16+2.0)*%ap_技能伤害加成%'
+    mana-cost: 0
+    cast-time: 0
+    cooldown: 15

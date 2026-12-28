@@ -1,0 +1,82 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.17.12' }
+base.archivesName = 'TwilightEngine-Fabric'
+if (!rootProject.vellumJar.isFile()) {
+    throw new GradleException('Build the Vellum fork first: ./gradlew -p upstream/vellum --configure-on-demand :fabric:1.21.1:remapJar')
+}
+def apiVersion = 'net.fabricmc.fabric-api:fabric-api:0.116.17+1.21.1'
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+    modImplementation apiVersion
+    productionRuntimeMods(apiVersion) { transitive = false }
+    productionRuntimeMods files(rootProject.vellumJar)
+    modImplementation files(rootProject.vellumJar)
+    implementation project(':protocol')
+}
+jar { from project(':protocol').sourceSets.main.output }
+
+// Isolated client integration probe. This source set never enters the distributable mod.
+sourceSets {
+    smoke {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+def probeJar = tasks.register('probeJar', Jar) {
+    archiveClassifier = 'probe-dev'
+    destinationDirectory = layout.buildDirectory.dir('probe')
+    from sourceSets.smoke.output
+}
+def remapProbe = tasks.register('remapProbe', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = probeJar.flatMap { it.archiveFile }
+    destinationDirectory = layout.buildDirectory.dir('probe')
+    archiveClassifier = 'probe'
+    addNestedDependencies = false
+}
+
+def preparePack = tasks.register('prepareSmokePack', Copy) {
+    from rootProject.file('examples/TwilightDock')
+    into layout.buildDirectory.dir('smoke-client/resourcepacks/TwilightDock')
+}
+
+// Run the actual intermediary jars under the normal loader, not the development classpath.
+tasks.register('runSmokeClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    dependsOn preparePack
+    mods.from(remapProbe)
+    if (project.hasProperty('smokeTarget')) jvmArgs.add('-Dtwilight.smoke.target=true')
+    if (project.hasProperty('smokeLargeJob')) jvmArgs.add('-Dtwilight.smoke.largeJob=true')
+    if (project.hasProperty('smokeSamples')) {
+        mods.from(rootProject.fileTree('samples/build/twilight-samples/client/mods') { include '*.jar' })
+        jvmArgs.add('-Dtwilight.smoke.samples=true')
+    }
+    runDir = layout.buildDirectory.dir('smoke-client')
+    programArgs.addAll('--username', 'TwSmoke', '--accessToken', '0', '--version', '1.21.1',
+            '--quickPlayMultiplayer', '127.0.0.1:25941', '--width', '960', '--height', '540')
+    jvmArgs.addAll('-Dtwilight.smoke.equipped=' + project.hasProperty('smokeEquipped'),
+            '-Dtwilight.smoke.group=' + (project.findProperty('smokeGroup') ?: ''))
+    doFirst {
+        def options = file('build/smoke-client/options.txt')
+        options.parentFile.mkdirs()
+        options.setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+tutorialStep:none
+joinedFirstServer:true
+pauseOnLostFocus:false
+renderDistance:3
+guiScale:2
+maxFps:60
+enableVsync:false
+soundCategory_master:0.0
+''', 'UTF-8')
+    }
+    doLast {
+        String log = file('build/smoke-client/logs/latest.log').getText('UTF-8')
+        if (log.contains('Error in template') || !log.contains('PROBE PASSED')) {
+            throw new GradleException('Loopback probe failed. See fabric/build/smoke-client/logs/latest.log')
+        }
+    }
+}
+

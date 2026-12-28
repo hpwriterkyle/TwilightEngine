@@ -1,0 +1,14 @@
+<!doctype html><html><head><title>自动攻击设置</title><style>
+body { margin:0; font-size:9px; color:#404040; }
+#auto { width:100vw; height:100vh; box-sizing:border-box; border:1px solid #000; border-radius:3px;
+        background:#c6c6c6; box-shadow:inset 2px 2px #fff, inset -2px -2px #555; }
+.label { position:absolute; left:8px; top:6px; color:black; }
+.inventory { top:74px; color:#404040; }
+.slots { position:absolute; left:7px; top:17px; display:grid; grid-template-columns:repeat(9,18px); width:162px; height:54px; }
+.bag { top:84px; } .hotbar { top:142px; height:18px; }
+slot { display:block; width:18px; height:18px; box-sizing:border-box; border:1px solid #373737; border-right-color:white; border-bottom-color:white; background:#8b8b8b; }
+</style></head><body><main id="auto">
+<div class="label">{{ title }}</div><div class="slots"><slot v-for="i in 27" :index="i-1"></slot></div>
+<div class="label inventory">{{ inventory }}</div><div class="slots bag"><slot v-for="i in 27" :index="i+26"></slot></div>
+<div class="slots hotbar"><slot v-for="i in 9" :index="i+53"></slot></div>
+</main></body></html>

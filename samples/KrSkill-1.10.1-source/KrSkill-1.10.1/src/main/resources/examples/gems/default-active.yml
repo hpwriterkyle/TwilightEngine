@@ -1,0 +1,10 @@
+# 将 sx-item 添加到现有 job/<职业>/active.yml 对应的技能中。
+# 保留原本的 mythic-skill、damage、cooldown 等配置，下面仅为完整语法示例。
+skills:
+  fireball:
+    display: '&6火球术'
+    mythic-skill: KrSkill_Fireball
+    sx-item: KrSkill_Fireball
+    material: FIRE_CHARGE
+    level: 1
+    damage: '10 + level * 5'

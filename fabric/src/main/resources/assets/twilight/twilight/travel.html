@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><title>远行概览</title>
+<style>
+  #travel { position: fixed; top: 8px; right: 8px; width: 144px; padding: 7px; color: #edf4ff;
+    background: #101c30ed; border-left: 2px solid #82e4c7; }
+  .row { display: flex; align-items: center; gap: 5px; }
+  item { width: 16px; height: 16px; }
+  .info { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .number { color: #fae1a2; margin-top: 3px; }
+  .hint { color: #a3b5cf; margin: 6px 0 4px; }
+  button { flex: 1; height: 16px; background: #263650; color: #f0f4fc; border: 1px solid #435575; }
+  button:hover { border-color: #82e4c7; }
+</style></head>
+<body><aside id="travel">
+  <div class="row"><item id="minecraft:compass" tooltip></item><div class="info">
+    <div>{{ playerName }} · {{ groupName }}</div><div class="number">{{ meters }} m  /  Lv. {{ level }}</div>
+  </div></div>
+  <div class="hint">{{ feedback }} · 按 T 交互</div>
+  <div class="row"><button id="refresh" @click="vellum.send('action', {name:'refresh'})">刷新</button>
+  <button id="dismiss" @click="vellum.send('action', {name:'dismiss'})">取消固定</button></div>
+</aside></body></html>

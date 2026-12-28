@@ -1,0 +1,365 @@
+
+
+settings:
+  title: "&0装备强化"
+  nbt-lock-key: "强化系数"
+  consume-lucky-on-fail: true
+  failure-keeps-level: true
+  regenerate-sx-item: true
+  preserve-nbt: true
+  preserve-nbt-exclude:
+    - "SX-Item"
+  keep-sx-only-random-lore: false
+economy:
+  default-cost: 50.0
+
+keep-lore-sections:
+  宝石:
+    start: " §f「§b宝石§f」"
+    end: " §f「§e前缀」"
+
+# 用于保留无法通过 start/end 判断的单行 Lore。
+# 例如旧装备为 [锋利符文]，新生成装备为 [空符文槽]，两行都包含“符文”，会用旧装备的符文行覆盖新装备的符文槽。
+keep-lore-lines:
+  runes:
+    contains: "符文"
+
+slots:
+  equipment: 11
+  stone: 13
+  lucky: 15
+  confirm: 22
+
+stones:
+  relic:
+    name: "&d遗物强化石"
+    lock-key: "遗物强化倍率"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    success:
+      0: 100
+      1: 90
+      2: 80
+      3: 70
+      4: 60
+      5: 50
+      6: 40
+      7: 30
+      8: 20
+      9: 15
+      10: 10
+    cost: {}
+  relic_scroll_1:
+    name: "&d遗物强化卷轴"
+    lock-key: "遗物强化倍率"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    scroll: true
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  high:
+    name: "&b无瑕强化石"
+    min-level: 15
+    max-level: 20
+    raise: 1
+    success:
+      15: 5
+      16: 5
+      17: 5
+      18: 5
+      19: 5
+      20: 5
+    cost:
+      15: 50000
+      16: 60000
+      17: 70000
+      18: 80000
+      19: 90000
+      20: 100000
+  mideum:
+    name: "&c纯净强化石"
+    min-level: 10
+    max-level: 15
+    raise: 1
+    success:
+      10: 10
+      11: 9
+      12: 8
+      13: 7
+      14: 6
+      15: 5
+    cost:
+      10: 5000
+      11: 5500
+      12: 6500
+      13: 7500
+      14: 8000
+      15: 10000
+  primary:
+    name: "&d强化石"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    success:
+      0: 100
+      1: 90
+      2: 80
+      3: 70
+      4: 60
+      5: 50
+      6: 40
+      7: 30
+      8: 20
+      9: 15
+      10: 10
+    cost:
+      0: 50
+      1: 80
+      2: 100
+      3: 150
+      4: 200
+      5: 300
+      6: 500
+      7: 800
+      8: 1000
+      9: 2000
+      10: 5000
+  scroll_1:
+    name: "&a+1强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_2:
+    name: "&a+2强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 2
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_3:
+    name: "&a+3强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 3
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_4:
+    name: "&a+4强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 4
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_5:
+    name: "&a+5强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 5
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_6:
+    name: "&a+6强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 6
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+  scroll_10:
+    name: "&a+10强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 10
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+  scroll_15:
+    name: "&a+15强化卷轴"
+    min-level: 0
+    max-level: 15
+    raise: 15
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+  scroll_20:
+    name: "&a+20强化卷轴"
+    min-level: 0
+    max-level: 20
+    raise: 20
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+
+lucky-stones:
+  dj:
+    name: "&c顶级幸运石"
+    bonus: 50
+  gj:
+    name: "&e高级幸运石"
+    bonus: 50
+  zj:
+    name: "&b中级幸运石"
+    bonus: 30
+  ciji:
+    name: "&a次级幸运石"
+    bonus: 20
+  normal:
+    name: "&f低级幸运石"
+    bonus: 10
+
+messages:
+  prefix: "&8[&6强化&8] "
+  no-permission: "&c你没有权限。"
+  reload: "&a配置已重载。"
+  player-only: "&c该命令只能由玩家执行。"
+  open: "&a已打开强化界面。"
+  put-equipment: "&c请放入需要强化的装备。"
+  put-stone: "&c请放入强化石。"
+  invalid-equipment: "&c该装备无法强化。"
+  invalid-level: "&c强化系数不是整数数字，无法强化。"
+  invalid-stone: "&c未识别该强化石。"
+  regenerate-failed: "&cSX-Item 重新生成装备失败，请确认该装备仍能被 SX-Item 识别。"
+  operation-error: "&c强化过程发生错误，请联系管理员查看后台日志。"
+  economy-unavailable: "&cVault 经济未加载，无法消耗金币。"
+  economy-no-funds: "&c金币不足，需要 {cost}。"
+  economy-failed: "&c扣除金币失败，请稍后再试。"
+  level-out-of-range: "&c该强化石只能强化 {min}-{max} 级装备，当前 {level} 级。"
+  success: "&a强化成功！当前强化等级：+{level}，成功率：{chance}%"
+  fail: "&c强化失败，当前强化等级仍为：+{level}，成功率：{chance}%"
+  no-space: "&c背包空间不足，请先清理背包。"
+
+gui:
+  filler:
+    material: BLACK_STAINED_GLASS_PANE
+    data: 0
+    name: " "
+    lore:
+      - "&7左边放入装备 &e中间放入强化石 &a右边放入幸运石"
+  equipment-icon:
+    material: DIAMOND_CHESTPLATE
+    name: "&e放入装备"
+    lore:
+      - "&7装备必须含有 SX-Item Lock: 强化系数"
+  stone-icon:
+    material: EMERALD
+    name: "&a放入强化石"
+    lore:
+      - "&7强化石按显示名完全匹配"
+  lucky-icon:
+    material: NETHER_STAR
+    name: "&b放入幸运石"
+    lore:
+      - "&7可额外提升成功率"
+  confirm:
+    material: ANVIL
+    name: "&6开始强化"
+    lore:
+      - "&7点击消耗材料并强化装备"
+    preview-lore:
+      - "&7成功率: &a{chance}%"
+      - "&7需要强化石: &f{stone_amount}"
+      - "&7消耗金币: &6{cost}"

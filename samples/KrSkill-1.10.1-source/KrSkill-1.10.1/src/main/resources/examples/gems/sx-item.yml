@@ -1,0 +1,20 @@
+# 放入 SX-Item 的 Item 目录。Update 关闭，保留已生成的随机词条与宝石数据。
+KrSkill_Fireball:
+  Type: Default
+  ID: FIRE_CHARGE
+  Name: '&6火球术技能宝石'
+  Amount: 1
+  Update: false
+  Lore:
+    - '&7装入 KrSkill 技能槽后使用'
+    - '&7魔法伤害: <i:5_15>'
+    - '&8以上属性名称须与服务器 AttributePlus 配置一致'
+
+KrSkill_RageBurst:
+  Type: Default
+  ID: NETHER_STAR
+  Name: '&6怒气爆发技能宝石'
+  Amount: 1
+  Update: false
+  Lore:
+    - '&7装入 KrSkill 怒气技能槽后使用'

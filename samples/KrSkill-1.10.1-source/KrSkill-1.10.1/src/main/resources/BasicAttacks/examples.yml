@@ -1,0 +1,73 @@
+# 类型根据手中物品识别，与 Weapon 的权重独立。
+# 多类型同时匹配时 priority 高者决定武器类型；同类型只有一个装配位。
+types:
+  greatsword:
+    display: '&6大剑'
+    material: NETHERITE_SWORD
+    priority: 40
+    conditions:
+      lore-contains: ['大剑']
+  bow:
+    display: '&a弓'
+    material: BOW
+    priority: 30
+    conditions:
+      materials: [BOW]
+    bow-charge:
+      enabled: true
+      min-seconds: 0.4
+      scale-with-attack-speed: true
+      allow-early-release: false
+  longsword:
+    display: '&e长剑'
+    material: IRON_SWORD
+    priority: 20
+    conditions:
+      lore-contains: ['长剑']
+  staff:
+    display: '&b法杖'
+    material: BLAZE_ROD
+    priority: 10
+    conditions:
+      lore-contains: ['法杖']
+
+# 普攻不会自动授予。管理员先配置实际 MM 技能，再用指令授予。
+# /krskill attack give 玩家 staff_arcane
+attacks:
+  staff_arcane:
+    type: staff
+    display: '&b奥术飞弹'
+    material: AMETHYST_SHARD
+    mythic-skill: BasicAttack_StaffArcane
+    base-attack-speed: 1.5
+    skill-types: [projectile, spell]
+    lore:
+      - '&7法杖普攻替换：释放奥术飞弹。'
+      - '&7只在手持法杖时生效。'
+  bow_piercing:
+    type: bow
+    display: '&a穿透箭'
+    material: ARROW
+    mythic-skill: BasicAttack_BowPiercing
+    base-attack-speed: 1.0
+    skill-types: [projectile]
+    lore:
+      - '&7弓普攻替换：蓄力后释放穿透箭。'
+  greatsword_cleave:
+    type: greatsword
+    display: '&6大剑横扫'
+    material: NETHERITE_SWORD
+    mythic-skill: BasicAttack_GreatswordCleave
+    base-attack-speed: 0.7
+    skill-types: [melee]
+    lore:
+      - '&7大剑普攻替换：向前方横扫。'
+  longsword_slash:
+    type: longsword
+    display: '&e疾风斩'
+    material: IRON_SWORD
+    mythic-skill: BasicAttack_LongswordSlash
+    base-attack-speed: 1.2
+    skill-types: [melee]
+    lore:
+      - '&7长剑普攻替换：快速挥砍。'

@@ -1,0 +1,15 @@
+package cn.kr.skill.gui;
+
+public enum GuiType {
+    MAIN,
+    SKILLS,
+    PASSIVE_MAIN,
+    PASSIVE_SKILLS,
+    PASSIVE_SELECT,
+    TRIGGER_CATEGORY,
+    TRIGGER_SELECT,
+    AUTO_ATTACK,
+    SCROLL_LIST,
+    SCROLL_TREE,
+    DEATH_SPECTATOR_SETTINGS
+}

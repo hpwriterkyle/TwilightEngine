@@ -1,0 +1,53 @@
+# 复制或新增任意 yml/yaml 文件，可建立子目录。取消 enabled: false 并填入真实 MM 技能名后生效。
+weapons:
+  longsword:
+    enabled: false
+    weight: 1
+    mythic-skill: Weapon_LongSword_Attack
+    base-attack-speed: 1.0
+    conditions:
+      lore-contains: ['长剑']
+  demon-longsword:
+    enabled: false
+    weight: 2
+    mythic-skill: Weapon_DemonSword_Attack
+    base-attack-speed: 1.0
+    conditions:
+      lore-contains: ['长剑']
+      name-contains: ['魔族']
+  job-longsword:
+    enabled: false
+    weight: 99
+    mythic-skill: Weapon_GuardianSword_Attack
+    base-attack-speed: 1.0
+    conditions:
+      lore-contains: ['长剑']
+      jobs: ['guardian']
+  longbow:
+    enabled: false
+    weight: 1
+    mythic-skill: Weapon_Longbow_Left_Attack
+    base-attack-speed: 1.0
+    bow-charge:
+      enabled: true
+      min-seconds: 0.4
+      scale-with-attack-speed: true
+      allow-early-release: false
+    # 可选：右键/拉弓使用独立技能和独立间隔。没有此节时保持旧版行为。
+    right-click:
+      mythic-skill: Weapon_Longbow_Draw_Attack
+      base-attack-speed: 0.6
+      bow-charge:
+        enabled: true
+        min-seconds: 0.8
+        scale-with-attack-speed: false
+        allow-early-release: false
+    conditions:
+      lore-contains: ['长弓']
+  staff:
+    enabled: false
+    weight: 1
+    mythic-skill: Weapon_Staff_Attack
+    base-attack-speed: 1.5
+    conditions:
+      lore-contains: ['法杖']

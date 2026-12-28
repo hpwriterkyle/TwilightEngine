@@ -1,0 +1,86 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.17.12'
+    id 'maven-publish'
+}
+
+version = '1.10.1-twilight'
+base.archivesName = 'KrSkill-Fabric'
+
+repositories {
+    maven {
+        url = uri("https://maven.fabricmc.net/")
+    }
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "krskillkeybind" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    modCompileOnly files(findProperty('twilightFabric') ?: '../../../../fabric/build/libs/TwilightEngine-Fabric-0.5.0.jar')
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    inputs.property "projectName", project.name
+}
+
+// Verify HUD geometry without starting a Minecraft client.
+tasks.register('targetHudLayoutCheck', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kr.krskillkeybind.TargetHudLayoutCheck'
+}
+tasks.named('check') { dependsOn tasks.named('targetHudLayoutCheck') }
+
+tasks.register('attachmentHudCheck', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kr.krskillkeybind.AttachmentHudCheck'
+}
+tasks.named('check') { dependsOn tasks.named('attachmentHudCheck') }
+
+tasks.register('skillInputThrottleCheck', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kr.krskillkeybind.SkillInputThrottleCheck'
+}
+tasks.named('check') { dependsOn tasks.named('skillInputThrottleCheck') }
+
+// Logical viewport, page routing and purchase rules.
+tasks.register('gemScreenLayoutCheck', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kr.krskillkeybind.GemScreenLayoutCheck'
+}
+tasks.named('check') { dependsOn tasks.named('gemScreenLayoutCheck') }
+
+// Standalone checks are the JavaExec programs above, not JUnit tests.
+tasks.named('test') { failOnNoDiscoveredTests = false }

@@ -1,0 +1,32 @@
+.gradle/
+**/build/
+**/run/
+*.log
+.idea/
+*.iml
+upstream/vellum/
+
+# Build inputs supplied locally, archived distributions and generated reports.
+**/target/
+**/out/
+**/node_modules/
+**/__pycache__/
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+*.zip
+samples/KrForge-*/*/validation/
+samples/KrForge-*/*/SHA256SUMS.txt
+
+# Machine-specific data and credentials.
+.env
+.env.*
+!.env.example
+local.properties
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+*.hprof
+.DS_Store
+Thumbs.db

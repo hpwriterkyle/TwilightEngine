@@ -1,0 +1,17 @@
+# 物品部分放入 MythicMobs/Items/；技能部分放入 MythicMobs/Skills/。
+# 以下仅演示分支，正式使用时将 A/B 换成你的完整技能机制。
+# Items/unique-inscriptions.yml:
+KrSkill_Unique_Bloodbath_X:
+  Id: AMETHYST_SHARD
+  Display: '&6独特刻印 X · 浴血'
+  Lore:
+    - '&7仅可镶嵌到浴血技能的辅助槽'
+    - '&7浴血由技能 A 改为技能 B'
+
+# Skills/unique-inscriptions.yml:
+KrSkill_Bloodbath_A:
+  Skills:
+    - 'message{m="&c浴血：释放技能 A"} @self'
+KrSkill_Bloodbath_B:
+  Skills:
+    - 'message{m="&6独特刻印 X：浴血改为释放技能 B"} @self'

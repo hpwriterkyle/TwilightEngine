@@ -1,0 +1,159 @@
+<!doctype html>
+<html><head><title>职业与技能</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; color:#ffecd0; font-size:9px; line-height:12px; text-shadow:1px 1px #462c23; user-select:none; }
+#jobs { position:fixed; left:0; top:0; width:100vw; height:100vh; background:#00000099; }
+.frame, .panel, .square, .gem, .offer, button, .dialog { border:1px solid #4e302a; box-shadow:inset 0 0 0 2px #ffd17a, inset 0 3px 0 #d79d62; background:#80533d; }
+.frame { position:absolute; background:#a66d45; }
+button { display:block; height:20px; padding:0 4px; margin:0; background:#96603e; color:#ffedce; border-radius:0;
+         font-size:9px; line-height:18px; text-align:center; text-shadow:1px 1px #462c23; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+button.active, button:hover { background:#bb8654; }
+button.off, .busy button { background:#684a3c; color:#ab9680; }
+.heading { position:absolute; top:9px; left:9px; color:#ffe4a1; }
+.tools, .tabs, .actions, .loadout, .choices { display:flex; gap:4px; }
+.tools { position:absolute; top:6px; right:7px; }
+#close { width:38px; } #auto { width:66px; } #attacks { width:72px; } #rage { width:64px; }
+#return { position:absolute; top:6px; left:7px; width:100px; }
+.tabs { position:absolute; left:7px; top:27px; right:10px; gap:3px; }
+.tabs button, .actions button, .choices button { flex:1; min-width:0; }
+.weapons .tabs button { flex:none; width:50px; } .weapons .tabs #all { width:86px; }
+.panel { position:absolute; top:55px; bottom:135px; }
+.left { left:6px; right:calc(40% + 3px); background:#704538; }
+.right { left:60%; right:6px; } .weapons .left { right:calc(64% + 3px); } .weapons .right { left:36%; }
+.right.picker { left:6px; }
+.scroll { position:absolute; top:3px; bottom:3px; left:3px; right:3px; overflow-y:auto; overflow-x:hidden;
+          scrollbar-color:#e9b875 #4e302a; scrollbar-width:thin; }
+#list { padding-right:5px; }
+.entry { height:33px; margin:0 2px 3px 1px; position:relative; background:#855440; }
+.entry.active, .square.active, .offer.active { background:#bf8654; }
+.weapons .entry { border-left:2px solid #b17b55; } .weapons .entry.active { border-color:#ffd17a; }
+item { display:block; width:16px; height:16px; }
+.entry item { position:absolute; left:7px; top:8px; }
+.one { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.name,.subtitle { position:absolute; left:29px; top:4px; right:4px; }
+.subtitle { top:19px; color:#ffd49b; }
+#details { padding:6px 7px 6px 6px; }
+.copy { white-space:pre-wrap; overflow-wrap:anywhere; min-height:12px; line-height:12px; }
+.gem { height:71px; margin:0 0 5px 2px; position:relative; background:#704538; }
+.gem.active { background:#96603e; } .gem .name { left:41px; top:5px; } .gem .subtitle { left:7px; top:21px; }
+.gem > item { position:absolute; top:6px; left:12px; }
+.vacant { position:absolute; left:7px; top:8px; color:#ffd49b; }
+.sockets { position:absolute; left:6px; top:35px; display:flex; gap:6px; }
+.square { position:relative; display:flex; justify-content:center; align-items:center; color:#ffd17a; width:28px; height:28px; }
+.square.locked { background:#514136; color:#a4937b; }
+.sockets item { width:20px; height:20px; } .unique { position:absolute; left:2px; top:2px; }
+.bag-title { height:26px; padding:5px 6px 0; color:#ffd49b; }
+.bag { display:grid; margin:0 auto; gap:2px; }
+.count { position:absolute; right:1px; bottom:0; color:white; }
+.group { height:76px; padding-top:2px; color:#ffd49b; }
+.level { margin-left:7px; height:14px; }
+.offers { display:flex; justify-content:center; gap:4px; }
+.offer { width:68px; max-width:23%; height:58px; text-align:center; position:relative; padding:5px 3px 0; }
+.offer item { margin:0 auto 5px; } .offer .one { color:#ffecd0; }
+.offer .dim { position:absolute; top:2px; bottom:2px; left:2px; right:2px; background:#00000088; }
+.offer button { position:absolute; top:39px; left:3px; right:3px; width:calc(100% - 6px); height:15px; line-height:13px; }
+.loadout { position:absolute; bottom:64px; left:7px; right:7px; height:67px; gap:0; }
+.binding { flex:1; min-width:0; text-align:center; }
+.binding .square { width:40px; height:40px; margin:0 auto 7px; } .binding item { width:24px; height:24px; }
+.binding button { width:calc(100% - 2px); }
+.weapons .loadout { bottom:60px; } .weapons .square { margin-bottom:3px; }
+.actions { position:absolute; bottom:35px; left:7px; right:7px; }
+.weapons .actions { left:calc(36% + 7px); right:9px; bottom:33px; }
+.actions #tier { flex:none; width:132px; }
+#back { position:absolute; left:7px; bottom:9px; width:108px; }
+.notice { position:absolute; bottom:12px; left:9px; right:9px; color:#ffe6ad; }
+.weapons .notice { left:124px; }
+.shade { position:fixed; top:0; left:0; width:100vw; height:100vh; display:flex; justify-content:center; align-items:center; background:#000000bb; }
+.dialog { width:300px; padding:7px 11px 8px; }
+.caption { text-align:center; color:#ffd17a; margin-bottom:9px; }
+.message { max-height:65vh; overflow-y:auto; margin-bottom:7px; }
+</style></head>
+<body><main id="jobs">
+<section class="frame" :class="{weapons:attack,busy:pending}" :style="{left:x+'px',top:y+'px',width:w+'px',height:h+'px'}">
+  <div class="heading" v-if="!picker">{{ heading }}</div>
+  <button v-if="picker" id="return" data-action="back">← 返回技能槽</button>
+  <div class="tools">
+    <button v-if="rageToggle" id="rage" data-action="rage">{{ page==='RAGE'?'普通技能':'怒气技能' }}</button>
+    <button v-if="!attack" id="auto" data-action="auto" :class="{off:!attacks}">自动攻击</button>
+    <button v-if="!attack" id="attacks" data-action="attacks" :class="{off:!attacks}">普攻替换</button>
+    <button id="close" data-action="close">关闭</button>
+  </div>
+  <nav class="tabs">
+    <button v-for="tab in tabs" data-action="tab" :id="tab.id" :data-id="tab.id" :class="{active:tab.active}">{{ tab.label }}</button>
+    <button v-if="attack" id="all" data-action="all">全部普攻</button>
+    <button v-if="attack && pages>1" data-action="previous" :class="{off:number===1}">上一类</button>
+    <button v-if="attack && pages>1" data-action="next" :class="{off:number===pages}">下一类</button>
+  </nav>
+  <section class="panel left" v-if="!picker"><div class="scroll" id="list">
+    <div class="entry" v-for="entry in entries" data-action="entry" :data-id="entry.index" :class="{active:entry.active}" :title="entry.tip">
+      <item v-if="!entry.empty" :id="entry.item" :components="entry.components"></item>
+      <div class="one name">{{ entry.name }}</div><div class="one subtitle">{{ entry.subtitle }}</div>
+    </div>
+    <div v-for="row in rows" class="gem" data-action="socket" :data-id="row.index" :class="{active:row.active}" :title="row.tip">
+      <div v-if="row.vacant" class="vacant">技能槽 {{ row.index+1 }} · 点击选择技能宝石</div>
+      <item v-if="!row.vacant && !row.empty" :id="row.item" :components="row.components"></item>
+      <div v-if="!row.vacant" class="one name">{{ row.name }} · Lv.{{ row.level }}</div>
+      <div v-if="!row.vacant" class="one subtitle">{{ row.subtitle }}</div>
+      <div class="sockets">
+        <div v-if="row.vacant" class="square">+</div>
+        <div v-for="gem in row.supports" class="square" data-action="support" :data-id="gem.index" :class="{locked:gem.locked}" :title="gem.tip">
+          <span v-if="gem.locked || gem.empty">{{ gem.locked?'锁':'+' }}</span>
+          <item v-if="!gem.locked && !gem.empty" :id="gem.item" :components="gem.components"></item>
+          <span v-if="!gem.locked && gem.unique" class="unique">独</span>
+        </div>
+      </div>
+    </div>
+    <div class="group" v-for="group in catalog">
+      <div class="level">等级 {{ group.level }}</div>
+      <div class="offers"><div v-for="offer in group.items" class="offer" data-action="offer" :data-id="offer.index" :class="{active:offer.active}" :title="offer.tip">
+        <item :id="offer.item" :components="offer.components"></item><div class="one">{{ offer.name }}</div>
+        <div v-if="!offer.active">等级 {{ group.level }}</div><div v-if="!offer.available" class="dim"></div>
+        <button v-if="offer.active" data-action="buy" :data-id="offer.index">兑换</button>
+      </div></div>
+    </div>
+  </div></section>
+  <section class="panel right" :class="{picker:picker}">
+    <div class="scroll" id="details" v-if="!sockets"><div class="copy" v-for="part in details" :style="{color:part.color}">{{ part.text }}</div></div>
+    <div class="scroll" id="inventory" v-if="sockets">
+      <div class="bag-title">{{ picker?'选择技能宝石 · 槽 '+target:'背包 · 拖入空技能槽' }}</div>
+      <div class="bag" :style="{gridTemplateColumns:'repeat('+columns+','+(size-2)+'px)',width:(columns*size-2)+'px'}">
+        <div class="square" v-for="cell in inventory" :class="{active:cell.active}" data-action="bag" :data-id="cell.index" :title="cell.tip"
+             :style="{width:(size-2)+'px',height:(size-2)+'px',marginTop:(!picker && columns===9 && cell.index<9?6:0)+'px'}">
+          <item v-if="!cell.empty" :id="cell.item" :components="cell.components"></item><span class="count" v-if="cell.count>1">{{ cell.count }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="loadout">
+    <div class="binding" v-for="cell in loadout">
+      <div class="square" :class="{active:cell.active,locked:cell.locked}" data-action="slot" :data-id="cell.index" :title="cell.tip">
+        <span v-if="cell.empty">{{ cell.locked?'锁':'+' }}</span>
+        <item v-if="!cell.empty" :id="cell.item" :components="cell.components"></item>
+      </div>
+      <button v-if="!attack" data-action="slot" :data-id="cell.index">{{ (cell.active?'▶':'')+cell.label+(cell.locked?' ×':'') }}</button>
+      <div v-if="attack" class="one" data-action="slot" :data-id="cell.index">{{ cell.label }}</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button v-if="page==='JOBS'" id="select" data-action="select" :class="{off:!canSelect}">{{ current?'当前职业':'选择职业' }}</button>
+    <button v-if="exchange" id="tier" data-action="tier" :class="{off:!levels}">宝石等级：{{ tier || '无' }} ▸</button>
+    <button v-if="sockets" data-action="install" :class="{off:!material}">装入背包技能</button>
+    <button v-if="sockets || page==='SKILLS' || page==='INSCRIPTIONS'" data-action="equip" :class="{off:!chosen && !locked}">{{ locked?'解锁 · '+coins+' 金币':'装配' }}</button>
+    <button v-if="sockets || page==='SKILLS' || page==='INSCRIPTIONS'" data-action="unequip" :class="{off:!bound}">{{ sockets?'卸下按键':'卸下' }}</button>
+    <button v-if="page==='SKILLS'" data-action="tab" data-id="SOCKETS">技能镶嵌</button>
+    <button v-if="page==='INSCRIPTIONS'" data-action="upgrade" :class="{off:!upgrade}">升级</button>
+    <button v-if="page==='INSCRIPTIONS'" data-action="recover" :class="{off:!legacy}">取回旧珠宝</button>
+    <button v-if="attack" data-action="unequip" :class="{off:!equipped}">卸下</button>
+    <button v-if="attack" data-action="equip" :class="{off:!chosen || equipped}">{{ equipped?'已装配':'装配' }}</button>
+  </div>
+  <button v-if="attack" id="back" data-action="back">返回职业与技能</button>
+  <div class="notice one" :title="notice">{{ notice }}</div>
+</section>
+<div class="shade" v-if="dialog" data-action="modal">
+  <div class="dialog"><div class="caption">{{ caption }}</div>
+    <div class="message"><div v-for="part in message" class="copy" :style="{color:part.color}">{{ part.text }}</div></div>
+    <div class="choices"><button data-action="dismiss">{{ purchase?'取消':'知道了' }}</button><button v-if="purchase" data-action="confirm">确认购买</button></div>
+  </div>
+</div>
+</main></body></html>

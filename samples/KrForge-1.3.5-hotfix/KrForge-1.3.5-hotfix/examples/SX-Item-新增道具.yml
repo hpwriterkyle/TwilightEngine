@@ -1,0 +1,24 @@
+# 将本文件复制到 SX-Item 的装备配置目录并重载 SX-Item。
+词条锁定石:
+  Name: '&6词条锁定石'
+  ID: 'tripwire_hook'
+  Lore:
+    - '&7在装备工坊选中词条后锁定'
+    - '&7保护下一次有效词条重铸'
+强化继承石:
+  Name: '&6强化继承石'
+  ID: 'nether_star'
+  Lore:
+    - '&7转移强化系数，成功后来源装备销毁'
+遗物继承石:
+  Name: '&6遗物继承石'
+  ID: 'nether_star'
+  Lore:
+    - '&7转移遗物强化倍率，成功后来源装备销毁'
+
+失色强化石:
+  Name: '&7失色强化石'
+  ID: 'amethyst_shard'
+  Lore:
+    - '&7用于极品品质装备的 +1～+30 强化'
+    - '&7成功率与费用由 KrForge strengthen.yml 的 stones.colorless 配置'

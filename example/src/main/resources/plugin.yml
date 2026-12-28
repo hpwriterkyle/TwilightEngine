@@ -1,0 +1,15 @@
+name: TwilightProfile
+version: '${version}'
+main: dev.twilight.example.ProfilePlugin
+api-version: '1.21'
+depend: [TwilightEngine]
+softdepend: [LuckPerms]
+commands:
+  tprofile:
+    description: 查看个人远行档案
+    permission: twilight.profile.open
+permissions:
+  twilight.profile.open:
+    default: true
+  twilight.profile.pin:
+    default: true

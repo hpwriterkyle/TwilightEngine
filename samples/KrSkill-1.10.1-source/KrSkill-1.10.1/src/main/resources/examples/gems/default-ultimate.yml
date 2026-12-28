@@ -1,0 +1,10 @@
+# 将 sx-item 添加到现有 job/<职业>/ultimate.yml 对应的怒气技能中。
+# 同时在 job.yml 的 rage-skill 中指定原本的怒气技能 ID。
+skills:
+  rage_burst:
+    display: '&6怒气爆发'
+    mythic-skill: Your_Rage_Burst
+    sx-item: KrSkill_RageBurst
+    material: NETHER_STAR
+    level: 1
+    rage-cost: 100

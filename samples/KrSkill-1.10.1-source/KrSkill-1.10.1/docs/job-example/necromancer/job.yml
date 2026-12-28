@@ -1,0 +1,16 @@
+id: necromancer
+name: '&5死灵法师'
+description:
+  - '&7驾驭亡灵，以怒气唤醒亡者大军。'
+default: true
+passive:
+  display: '&a亡灵契约'
+  lore:
+    - '&7获得职业属性和指定精魂召唤物。'
+    - '&7精魂由职业提供，不占天赋树槽位。'
+  attribute-lines:
+    - '攻击力: 10'
+  # 引用 KrSkill/Skills 中已有的 PASSIVE + passive-type: soul 技能 ID。
+  soul-skills: [骷髅契约, 僵尸契约]
+active-skills: [deathbolt, curse]
+rage-skill: army

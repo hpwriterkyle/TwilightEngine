@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><title>玩家状态</title>
+<style>
+  body { margin: 0; pointer-events: none; color: #fff; font-size: 7px; }
+  .track { position: fixed; left: 50%; margin-left: -91px; box-sizing: border-box;
+    width: 80px; height: 9px; bottom: 30px; background: #142032ed; border: 1px solid #080e19; }
+  .fill { height: 100%; transition: width 120ms ease-out; }
+  .value { position: absolute; top: 0; left: 0; width: 100%; line-height: 7px;
+    white-space: nowrap; text-align: center; text-shadow: 0 1px #101523; }
+  #health-track .fill { background: #c3425b; }
+  #health-track.poison .fill { background: #68893c; }
+  #health-track.ice .fill { background: #448bbf; }
+  #health-track.wither .fill { background: #55445f; }
+  #health-track.hit { border-color: #ffdbd1; }
+  .gold { color: #ffe793; }
+  #food-track { margin-left: 11px; }
+  #food-track .fill { background: #b9682d; margin-left: auto; }
+  #food-track.hunger .fill { background: #79782c; }
+  #armor-track { height: 5px; bottom: 40px; }
+  #armor-track .fill { background: #a4c9f6; }
+  #xp-track { width: 182px; height: 5px; bottom: 24px; }
+  #xp-track .fill { background: #74ebca; }
+  #hotbar-track { position: fixed; bottom: 0; left: 50%; margin-left: -91px; display: grid;
+    grid-template-columns: repeat(9, 20px); width: 180px; padding: 1px; background: #0c1626e8; }
+  slot { box-sizing: border-box; width: 20px; height: 20px; background: #17283cdb;
+    border: 1px solid #304158; }
+  slot.active { background: #31534f; border: 2px solid #90f2ce; }
+</style></head>
+<body>
+  <div id="health-track" class="track" v-if="show.health"
+       :class="{poison: poisoned, ice: frozen, wither: withered, hit: hurt}">
+    <div class="fill" :style="{width: Math.min(100, health * 100 / Math.max(maxHealth, 1)) + '%'}"></div>
+    <div class="value">{{ Math.ceil(health) }} / {{ Math.ceil(maxHealth) }}<span class="gold" v-if="absorption > 0"> +{{ Math.ceil(absorption) }}</span></div>
+  </div>
+  <div id="food-track" class="track" v-if="show.food" :class="{hunger: hungry}">
+    <div class="fill" :style="{width: food * 5 + '%'}"></div><div class="value">{{ food }} / 20</div>
+  </div>
+  <div id="armor-track" class="track" v-if="show.armor && armor > 0"
+       :style="{bottom: (40 + (show.health ? 0 : extraHeartHeight)) + 'px'}">
+    <div class="fill" :style="{width: Math.min(100, armor * 5) + '%'}"></div>
+  </div>
+  <div id="xp-track" class="track" v-if="show.xp">
+    <div id="xp-fill" class="fill" :style="{width: progress + '%'}"></div>
+  </div>
+  <div id="hotbar-track" v-if="show.hotbar">
+    <slot v-for="i in 9" :index="i - 1" :class="{active: selected === i - 1}"></slot>
+  </div>
+</body></html>

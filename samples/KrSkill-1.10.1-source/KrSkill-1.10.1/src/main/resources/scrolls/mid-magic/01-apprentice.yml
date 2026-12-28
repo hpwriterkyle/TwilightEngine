@@ -1,0 +1,5 @@
+id: apprentice
+display: '&d奥术学徒'
+skill: ArcaneApprentice
+type: COINS
+amount: 1000

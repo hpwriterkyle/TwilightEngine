@@ -1,0 +1,19 @@
+# Copy into MythicMobs/Skills. Verify on a test server. basic=false keeps non-base-damage AP attributes.
+KrDamageAP_Multiplier_Test:
+  Skills:
+    - setvariable{var=skill.temp_0;type=FLOAT;value=10}
+    - KrDamageAp{type=spell;flags=群体,闪电;basic=true;baml={物理伤害=0;魔法伤害=1.8*<skill.var.temp_0>};al={魔法普攻伤害=1;火焰伤害=1;额外火焰附加=500};pi=true;debug=true} @Target
+KrDamageAP_Absolute_Test:
+  Skills:
+    - setvariable{var=skill.temp_0;type=FLOAT;value=10}
+    - KrDamageAp{type=spell;basic=false;al={魔法伤害=1.8*<skill.var.temp_0>;魔法普攻伤害=1;火焰伤害=1;额外火焰附加=500};pi=true;debug=true} @Target
+
+KrDamageAP_Melee_Delayed:
+  Skills:
+    - setvariable{var=skill.temp_0;type=FLOAT;value=20}
+    - KrDamageAp{type=melee;basic=false;al={物理伤害=<skill.var.temp_0>};pi=true;delay=1;debug=true} @Target
+
+KrDamageAP_Melee_Repeated:
+  Skills:
+    - setvariable{var=skill.temp_0;type=FLOAT;value=20}
+    - KrDamageAp{type=melee;basic=false;al={物理伤害=<skill.var.temp_0>};pi=true;delay=1;repeat=3;repeatInterval=5;debug=true} @Target

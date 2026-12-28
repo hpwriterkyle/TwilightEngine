@@ -1,0 +1,32 @@
+settings:
+  level-range-key: "等级区间"
+  use-count-prefix: "升阶石使用次数_"
+
+# type:
+#   ADD      普通升阶石，每次增加 amount，最多使用 max-uses 次
+#   SET      直升升阶石，直接设置为 target-level，不受普通升阶石次数限制
+#   SET_DOWN 可降阶定阶石，直接设置为 target-level，允许高等级装备降到目标等级
+#   HOLY_ADD 神圣升阶石，每次增加 amount，不受普通升阶石次数限制
+upgrade-stones:
+  level_1:
+    name: "&a一级升阶石"
+    type: ADD
+    amount: 1
+    max-uses: 10
+  level_2:
+    name: "&b二级升阶石"
+    type: ADD
+    amount: 1
+    max-uses: 20
+  direct_70:
+    name: "&d70级升阶石"
+    type: SET
+    target-level: 70
+  direct_150_down:
+    name: "&c150级定阶石"
+    type: SET_DOWN
+    target-level: 150
+  holy_5:
+    name: "&6神圣升阶石"
+    type: HOLY_ADD
+    amount: 5

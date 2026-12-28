@@ -1,0 +1,14 @@
+{
+  "key.categories.krskillkeybind": "KrSkill",
+  "key.krskillkeybind.r": "技能触发 R",
+  "key.krskillkeybind.t": "技能触发 T",
+  "key.krskillkeybind.g": "技能触发 G",
+  "key.krskillkeybind.h": "技能触发 H",
+  "key.krskillkeybind.v": "技能触发 V",
+  "key.krskillkeybind.hint": "可在控制中改绑键盘或鼠标",
+  "key.krskillkeybind.shield": "盾牌格挡（按住）",
+  "key.krskillkeybind.roll": "翻滚",
+  "key.krskillkeybind.jobs": "职业与技能页面",
+  "key.krskillkeybind.q": "技能槽 Q",
+  "key.krskillkeybind.f": "技能槽 F"
+}

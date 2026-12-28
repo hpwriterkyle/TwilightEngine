@@ -1,0 +1,349 @@
+jobs:
+  # single 保留旧版单主动技能职业；multi 启用 R/T/G/H 多主动技能和 V 怒气技能
+  mode: multi
+  active-trigger: R
+  ultimate-trigger: T
+  rage-trigger: V
+  active-keys: [R, T, G, H]
+  leveling:
+    max-level: 10
+    # 填写实际玩家等级的 AP/PAPI 占位符，留空时无法升级。
+    player-level-placeholder: ''
+    required-player-levels:
+      2: 10
+      3: 20
+      4: 30
+      5: 40
+      6: 50
+      7: 60
+      8: 70
+      9: 80
+      10: 90
+  rage:
+    # false：隐藏怒气技能及兑换入口，V 可装配普通技能。
+    enabled: false
+    max: 100
+
+# 刻印：初始两个槽免费，后三个按等级和金币分别解锁，永久保存。
+inscriptions:
+  # 留空使用原版经验等级；也可填写服务器等级的 AP/PAPI 占位符。
+  player-level-placeholder: ''
+  slots:
+    3: {level: 10, coins: 1000}
+    4: {level: 20, coins: 2000}
+    5: {level: 30, coins: 3000}
+  leveling:
+    # 刻印当前等级命中区间后，消耗材料并升至下一级。公式支持 level 和 %占位符。
+    max-level: 10
+    tiers:
+      1-5:
+        mythic-item: 刻印残片I
+        formula: '10*level'
+      6-10:
+        mythic-item: 刻印残片II
+        formula: '10*level'
+  # 刻印种类上限。技能使用 inscription-type 指定种类；未指定时沿用 passive-type。
+  # 例如终极刻印最多装配一个：
+  type-limits:
+    ultimate: 1
+
+messages:
+  prefix: '&6[KrSkill]&r '
+  no-permission: '&c你没有权限。'
+  player-only: '&c这个指令只能由玩家执行。'
+  reloaded: '&a配置已重载。'
+  learned: '&a已学习技能 &e%skill%'
+  unlearned: '&a已遗忘技能 &e%skill%'
+  skill-book-learned: '&a你学会了技能 &e%skill%'
+  skill-book-already-learned: '&e你已经学过 &f%skill%&e 了。'
+  unknown-skill: '&c未知技能 &e%skill%'
+  mythic-not-found: '&cMythicMobs 中不存在技能 &e%skill%'
+  not-owned: '&c你当前没有获得该技能。'
+  bound: '&a已将 &e%skill% &a绑定到 &e%trigger%&a。'
+  unbound: '&a已解除 &e%source% &a的 &e%trigger% &a绑定。'
+  cooldown: '&c技能冷却中，还需 &e%time%&c 秒。'
+  casting: '&c正在释放技能，暂时不能使用其他技能。'
+  no-mana: '&c魔力不足，需要 &e%cost%&c。'
+  cast-start: '&a开始释放 &e%skill%&a...'
+  cast-success: '&a释放技能 &e%skill%'
+  cast-failed: '&c技能释放失败，请检查 MythicMobs 技能配置。'
+  invalid-message-toggle: '&c可用参数：cast、cooldown、all'
+  message-toggle-result: '&e%type% &7提示已切换为 %state%'
+  message-toggle-cast: '技能释放'
+  message-toggle-cooldown: '冷却'
+  message-toggle-all: '技能'
+  message-on: '开启'
+  message-off: '关闭'
+  invalid-trigger: '&c未知触发器。可用：R, T, G, H, V, Q, F'
+  death-spectator-start: '&e你已进入观察者模式，%time% 秒后恢复生存。'
+  death-spectator-end: '&a观察时间结束，已恢复生存模式。'
+  death-spectator-manual: '&a已使用 /svnow，立即恢复生存模式。'
+  death-spectator-not-active: '&c你当前不在死亡观察者模式。'
+  death-spectator-teleport-blocked: '&c死亡观察期间不能传送到其他玩家。'
+  death-spectator-setting-enabled: '&a已开启死亡后进入观察者模式。'
+  death-spectator-setting-disabled: '&e已关闭死亡后进入观察者模式。'
+  max-equipped-skills: '&c最多只能装配 %limit% 个技能。'
+  passive-soul-insufficient: '&c精魂容量不足：当前占用 %used%，该天赋占用 %cost%，安装后 %total%/%capacity%。'
+
+# 普攻攻速加成总值，100 表示 +100%，不是倍率 1.0。
+weapon-attack-speed:
+  enabled: true
+  # 支持 AP 占位符或 AP 属性名，每种属性只填一种；相同 AP 属性/变量会去重。
+  # 多个不同属性的百分比先相加，再统一乘以基础攻速和主手 Lore 倍率。
+  sources:
+    - '%ap_gongsu:max%'
+    # - '额外攻击速度加成'
+    # - '%ap_other_speed:max%'
+  # 总加成上限；500 表示最多 +500%（最终攻速为原来的 6 倍）。必须为非负数。
+  # 负加成可降低攻速，总值最低 -100%（停止普攻）。普攻间隔始终至少 50ms。
+  max-bonus-percent: 500
+
+cooldown:
+  # AttributePlus 冷却缩减百分比。10 表示冷却缩减 10%。不在 KrSkill 内限制上限。
+  reduction-placeholder: '%ap_cooldown:max%'
+
+lore:
+  skill-prefix: '获得技能:'
+  passive-prefix: '被动技能:'
+  # 包含此文本的装备 Lore 才能提供珠宝类被动技能。
+  jewelry-marker: '珠宝'
+  # 主手物品的主动技能 lore 必须包含这个文本；副手和四件盔甲不需要此标记。
+  main-hand-marker: '主手'
+
+skill-book:
+  prefix: '&f技能书 '
+
+resources:
+  # NONE, EXP_LEVEL, FOOD_LEVEL, PAPI
+  mana-source: PAPI
+  mana-attribute-source: '永夜-魔力当前'
+  mana-placeholder: '%ap_mlnow:max%'
+  # 技能成功释放后执行的扣除命令。
+  # 可用占位符：%player% %cost% %current% %next%
+  mana-consume-commands:
+    []
+  # 怒气与魔力一样只从 AttributePlus/PlaceholderAPI 读取和扣除。
+  rage-source: PAPI
+  rage-attribute-source: '永夜-怒气当前'
+  rage-placeholder: '%ap_nqnow:max%'
+  rage-consume-commands: []
+
+gui:
+  title-main: '&0KrSkill'
+  title-skills: '&0%source%技能 第%page%页'
+  title-passive-main: '&0被动技能槽'
+  title-passive-slots: '&0刻印'
+  title-passive-select: '&0选择%category%天赋 第%page%页'
+  title-passive-skills: '&0%source%被动 第%page%页'
+  title-trigger-category: '&0选择触发器'
+  title-triggers: '&0绑定 %skill%'
+  title-death-spectator: '&0死亡观察者设置'
+  rows: 6
+
+# 技能学习卷轴由插件数据目录中的独立文件加载：
+# plugins/KrSkill/scrolls/<scroll>.yml
+# plugins/KrSkill/scrolls/<scroll>/<任务>.yml（按文件名排序形成纵向 S 型路线）
+# 旧版也可继续把定义写在 scrolls.definitions 下，外部文件同名时优先。
+scrolls:
+  gui:
+    title-list: '&0技能学习卷轴'
+    title-tree: '&0%scroll% &7第%page%页'
+
+triggers:
+  custom: [R, T, G, H, V]
+
+binding:
+  # 最多可装配的不同技能数量；设为 -1 时不限制。
+  max-equipped-skills: 5
+
+storage:
+  # 玩家数据写入磁盘的批处理间隔，单位为 tick（20 tick = 1 秒）。
+  # 运行期修改会先保存在内存，插件关闭或重载时会强制写入。
+  flush-interval-ticks: 600
+
+passive:
+  soul:
+    # 副被动天赋的精魂容量与精魂效能。精魂效能 20 表示所有精魂占用减少 20%。
+    capacity-placeholder: '%ap_jinghun:max%'
+    efficiency-placeholder: '%ap_jinghunxiaoneng:max%'
+
+actionbar:
+  enabled: true
+  interval-ticks: 20
+  text: '&c血量 &f%player_health_rounded%&7/&f%player_max_health_rounded% &8| &b魔力 &f%ap_mlnow:max% &8| &7护盾 &f%ap_poe_es_now:max%  &8| &4怒气 &f%ap_poe_es_now:max% &8| &a精力 &f%ap_jlnow:max%&7/&f%ap_jlmax:max%'
+
+death-spectator:
+  enabled: true
+  duration-seconds: 30
+  # 填 * 表示所有世界；也可以写多个世界名，例如 [world, dungeon]
+  worlds:
+    - world
+
+skills:
+  # 也可在 plugins/KrSkill/Skills/<卷轴>.yml 中用 skills: {技能ID: {...}} 创建技能。
+  # 或放在 plugins/KrSkill/Skills/<分类>/<文件>.yml；外部文件同名时覆盖此处定义。
+  # 被动技能槽类型：main 为唯一主天赋槽，associate 为四个副被动槽。
+  # 也支持 passive-type: jewelry（珠宝）、soul（精魂）、final（终局）。
+  # type: jewelry/soul/final 也可作为 passive-type 的简写（仅对 PASSIVE 生效）。
+  # 需要 KrSkill 直接管理召唤物时，在被动技能中配置：
+  # summon:
+  #   mob: MySummonMob
+  #   respawn-seconds: 10
+  # 配置 summon 后不要再在 mythic-skill 对应技能里使用 MythicMobs 的 summon mechanic。
+  # 可写 passive-type: main/associate，也可写 main: true 或 associate: true。
+  Fireball:
+    # true = player owns this skill automatically; false = remove ownership on join/reload
+    default: false
+    display: '&c火球术'
+    mode: ACTIVE
+    mythic-skill: Fireball
+    material: BLAZE_POWDER
+    # 可选：资源包模型数据；-1 或省略表示使用物品原版模型。
+    custom-model-data: -1
+    lore:
+      - '&7向目标释放 MythicMobs 技能。'
+    main-hand-lore: ''
+    cooldown: 5.0
+    mana: 1
+    cast-time: 0.0
+
+  Dash:
+    default: false
+    display: '&b冲刺'
+    mode: ACTIVE
+    mythic-skill: Dash
+    material: FEATHER
+    lore:
+      - '&7示例主动技能。'
+    main-hand-lore: ''
+    cooldown: 8.0
+    mana: 0
+    cast-time: 0.5
+
+  FlameAura:
+    default: false
+    display: '&6烈焰光环'
+    mode: PASSIVE
+    mythic-skill: FlameAura
+    material: MAGMA_CREAM
+    lore:
+      - '&7示例被动技能，周期触发 MythicMobs 技能。'
+    passive-trigger: TIMER
+    passive-chance: 1.0
+    passive-interval: 5.0
+    main: false
+    associate: true
+    attribute-lines: []
+    potion-effects: []
+
+  CounterStrike:
+    default: false
+    display: '&e反击'
+    mode: PASSIVE
+    mythic-skill: CounterStrike
+    material: IRON_SWORD
+    lore:
+      - '&7示例被动技能，攻击时概率触发。'
+    passive-trigger: ATTACK
+    passive-chance: 0.2
+    passive-interval: 1.5
+    main: false
+    associate: true
+    attribute-lines: []
+    potion-effects: []
+
+  IronGuard:
+    default: false
+    display: '&f铁壁'
+    mode: PASSIVE
+    mythic-skill: ''
+    material: IRON_CHESTPLATE
+    lore:
+      - '&7示例属性被动技能。'
+    passive-trigger: ATTRIBUTE
+    passive-chance: 0.0
+    passive-interval: 0.0
+    main: true
+    associate: false
+    attribute-lines:
+      - '&7示例属性行'
+    # 原版状态效果示例。数值中的 amplifier 从 0 开始，1 表示 II 级。
+    potion-effects:
+      - type: SPEED
+        amplifier: 0
+        duration-seconds: 4
+        ambient: false
+        particles: false
+        icon: true
+      - type: NIGHT_VISION
+        amplifier: 0
+        duration-seconds: 30
+        ambient: false
+        particles: false
+        icon: true
+      # 饱和效果会周期性补充饥饿值，按需取消注释/添加：
+      # - type: SATURATION
+      #   amplifier: 0
+      #   duration-seconds: 2
+
+# 精力属性由现有 AP 资源脚本注册；KrSkill 使用与魔力脚本一致的普通 AP 属性源。
+# 以下三个 attribute 配置填写 AP 占位符标识，不是属性中文名。
+stamina:
+  enabled: true
+  base-max: 100
+  current-attribute: jlnow
+  max-attribute: jlmax
+  regen-attribute: jlregen
+  current-source: '永夜-精力当前'
+  regen-delay-ticks: 40
+  regen-per-second: 10
+
+combat:
+  shield:
+    break-lock-ticks: 60
+    break-animation: krskill_shield_break
+  roll:
+    # 每次成功翻滚执行一次；技能由玩家施放，目标为自己。空字符串关闭此调用。
+    mythic-skill: KrSkill_Roll
+    cost: 40
+    # 每个玩家四方向共用一个全局 CD，单位 tick（20 tick = 1 秒）。
+    global-cooldown-ticks: 16
+    duration-ticks: 8
+    # x = 沿所选方向的水平速度，y = 竖直速度；不是固定传送距离。
+    # mythic-skill 留空时使用上方公共技能，可为四方向分别填写 MM 动作技能。
+    directions:
+      forward:
+        x: 0.9
+        y: 0.15
+        mythic-skill: ''
+      back:
+        x: 0.9
+        y: 0.15
+        mythic-skill: ''
+      left:
+        x: 0.9
+        y: 0.15
+        mythic-skill: ''
+      right:
+        x: 0.9
+        y: 0.15
+        mythic-skill: ''
+
+# 本次施法上下文保留时间。MM 延迟/抛射物超过此时间后失效（20 tick = 1秒）。
+mechanisms:
+  context-lifetime-ticks: 1200
+
+# 职业技能宝石：使用 MM 内部物品 ID，不能重复使用同一 ID。
+gems:
+  # 独特刻印通过 MM 物品 ID 识别，仅可镶嵌到允许的职业/技能/类型。见 examples/gems/unique-inscriptions.yml。
+  unique-inscriptions: {}
+  materials:
+    1: KrSkill_Gem_1
+    3: KrSkill_Gem_3
+    5: KrSkill_Gem_5
+    8: KrSkill_Gem_8
+    10: KrSkill_Gem_10
+  expansions:
+    3: KrSkill_Sockets_3
+    4: KrSkill_Sockets_4
+    5: KrSkill_Sockets_5

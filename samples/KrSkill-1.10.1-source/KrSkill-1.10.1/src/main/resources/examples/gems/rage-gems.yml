@@ -1,0 +1,20 @@
+# 复制到 job/<职业ID>/rage-gems.yml，怒气兑换页只读取本文件。
+# 与普通 gems.yml 使用相同的等级宝石、SX-Item、升级及辅助槽规则。
+# 每个 gem-level 最多四个技能；仅能装到该职业的怒气按键。
+skills:
+  rage_burst:
+    display: '&6怒气爆发'
+    gem-level: 3
+    sx-item: KrSkill_RageBurst
+    mythic-skill: KrSkill_RageBurst
+    material: NETHER_STAR
+    level: 1
+    rage-cost: 100
+    mana-cost: 10
+    cooldown: 15
+    cast-time: 0
+    damage: '20 + level * 10'
+    skill-types: [spell, fire]
+    lore:
+      - '&7消耗怒气释放爆发攻击。'
+      - '&7在技能镶嵌页装入怒气按键，可添加辅助宝石。'

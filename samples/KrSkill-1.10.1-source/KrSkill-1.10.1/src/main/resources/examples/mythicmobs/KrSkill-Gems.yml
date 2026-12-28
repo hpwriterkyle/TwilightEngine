@@ -1,0 +1,31 @@
+KrSkill_Gem_1:
+  Id: AMETHYST_SHARD
+  Display: '&a1级技能宝石'
+  Lore: ['&7可兑换或升级职业技能。']
+KrSkill_Gem_3:
+  Id: AMETHYST_SHARD
+  Display: '&a3级技能宝石'
+KrSkill_Gem_5:
+  Id: AMETHYST_SHARD
+  Display: '&b5级技能宝石'
+KrSkill_Gem_8:
+  Id: AMETHYST_SHARD
+  Display: '&d8级技能宝石'
+KrSkill_Gem_10:
+  Id: AMETHYST_SHARD
+  Display: '&610级技能宝石'
+KrSkill_Sockets_3:
+  Id: ECHO_SHARD
+  Display: '&b三孔工匠宝石'
+KrSkill_Sockets_4:
+  Id: ECHO_SHARD
+  Display: '&d四孔工匠宝石'
+KrSkill_Sockets_5:
+  Id: ECHO_SHARD
+  Display: '&6五孔工匠宝石'
+KrSkill_Support_Example:
+  Id: EMERALD
+  Display: '&a辅助宝石示例'
+  Lore:
+    - '&7辅助宝石'
+    - '&7请填入服务器 AttributePlus 支持的属性 lore'

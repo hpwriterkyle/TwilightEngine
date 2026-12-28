@@ -1,0 +1,71 @@
+ext.vellumJar = file('upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.3.jar')
+allprojects {
+    group = 'dev.twilight'
+    version = '0.5.0'
+}
+subprojects {
+    apply plugin: 'java-library'
+    java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+    repositories { mavenCentral() }
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.10.3')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    tasks.withType(Test).configureEach { useJUnitPlatform() }
+    processResources {
+        inputs.property 'version', project.version
+        filesMatching(['plugin.yml','fabric.mod.json']) { expand(version: project.version) }
+    }
+}
+configure([project(':bukkit'), project(':example')]) {
+    repositories {
+        maven {
+            url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/'
+            content { includeGroup 'org.spigotmc' }
+        }
+    }
+    dependencies {
+        compileOnly 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
+        testImplementation 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
+    }
+}
+project(':bukkit') {
+    base.archivesName = 'TwilightEngine-Bukkit'
+    dependencies { implementation project(':protocol') }
+    jar { from project(':protocol').sourceSets.main.output }
+}
+project(':example') {
+    base.archivesName = 'TwilightProfile'
+    sourceSets.test.resources.srcDir rootProject.file('fabric/src/main/resources')
+    dependencies {
+        compileOnly project(':bukkit')
+        compileOnly 'net.luckperms:api:5.4'
+        testImplementation 'net.luckperms:api:5.4'
+        testImplementation 'org.mockito:mockito-core:5.14.2'
+        testImplementation project(':bukkit')
+        testImplementation project(':protocol')
+        testImplementation files(rootProject.vellumJar)
+    }
+}
+
+
+// The Fabric artifact must be the remapped jar, not the jar for the development namespace.
+tasks.register('distribution', Zip) {
+    dependsOn subprojects.collect { it.tasks.named('build') }
+    archiveFileName = "TwilightEngine-${version}-mc1.21.1.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    into('client/mods') {
+        from rootProject.vellumJar
+        from project(':fabric').tasks.named('remapJar')
+    }
+    into('server/plugins') {
+        from project(':bukkit').tasks.named('jar')
+        from project(':example').tasks.named('jar')
+    }
+    from 'INSTALL.md'
+    into('examples/TwilightDock') { from 'examples/TwilightDock' }
+    into('examples') { from 'docs/HUD.md', 'docs/MODULES.md' }
+    into('licenses') { from('upstream/vellum/LICENSE') { rename { 'Vellum-MIT.txt' } } }
+}

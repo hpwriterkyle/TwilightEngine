@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "krskillkeybind",
+  "version": "${version}",
+  "name": "KrSkill",
+  "description": "职业选择、技能装配与升级界面，以及 KrSkill 自定义按键与精力战斗支持。",
+  "authors": [
+    "Codex"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "cn.kr.krskillkeybind.KrSkillKeybindClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "twilightengine": ">=0.5.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "krskillkeybind.mixins.json"
+  ]
+}

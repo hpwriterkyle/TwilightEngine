@@ -1,0 +1,5 @@
+name: TwilightEngine
+version: '${version}'
+main: dev.twilight.bukkit.TwilightPlugin
+api-version: '1.21'
+description: HTML screen and HUD sessions for Twilight clients

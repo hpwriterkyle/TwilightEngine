@@ -1,0 +1,34 @@
+plugins { id 'java' }
+group='cn.krforge'
+version='1.3.5-twilight'
+base { archivesName='KrForge-Paper' }
+repositories { mavenLocal(); mavenCentral(); maven { url='https://repo.papermc.io/repository/maven-public/' } }
+dependencies {
+    compileOnly files(findProperty('twilightBukkit') ?: '../../../../bukkit/build/libs/TwilightEngine-Bukkit-0.5.0.jar')
+    testImplementation files(findProperty('twilightBukkit') ?: '../../../../bukkit/build/libs/TwilightEngine-Bukkit-0.5.0.jar')
+ compileOnly 'io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT'
+ compileOnly 'commons-lang:commons-lang:2.6'
+ compileOnly files('libs/SX-Item-4.5.10.jar')
+ implementation files('libs/nbt-runtime.jar')
+ testImplementation 'io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT'
+ testImplementation 'commons-lang:commons-lang:2.6'
+ testImplementation 'org.mockito:mockito-core:5.14.2'
+ testImplementation files('libs/SX-Item-4.5.10.jar')
+}
+java { toolchain.languageVersion=JavaLanguageVersion.of(21); withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8'; options.release=21 }
+jar { from(zipTree('libs/nbt-runtime.jar')) { include 'com/github/ginirohikocha/nbtapi/**' }; duplicatesStrategy=DuplicatesStrategy.EXCLUDE }
+['Corruption':'cn.krforge.CorruptionFlowRegression','Upgrade':'cn.krforge.UpgradeReplayRegression','Configuration':'cn.krforge.ConfigurationFilesRegression','Strengthening':'cn.krstrengthen.QualityStrengtheningRegression','Forge':'cn.krforge.ForgeRegression','God':'com.github.ginirohikocha.reforge.manager.GodForgeDustRegression','Formula':'com.github.ginirohikocha.reforge.manager.FormulaCoefficientRegression'].each { name, main ->
+ tasks.register('regression'+name,JavaExec) { dependsOn testClasses; classpath=sourceSets.test.runtimeClasspath; mainClass=main; workingDir=projectDir; jvmArgs '-Dfile.encoding=UTF-8' }
+}
+tasks.register('regression') { group='verification'; dependsOn 'regressionCorruption','regressionUpgrade','regressionForge','regressionGod','regressionFormula','regressionStrengthening','regressionConfiguration' }
+check.dependsOn regression
+
+sourceSets.main.java.srcDir 'shared'
+
+tasks.named('regressionUpgrade', JavaExec) { jvmArgs '-XX:+EnableDynamicAgentLoading', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8' }
+
+tasks.named('regressionCorruption', JavaExec) { jvmArgs '-XX:+EnableDynamicAgentLoading', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8' }
+
+// Standalone checks are the JavaExec programs above, not JUnit tests.
+tasks.named('test') { failOnNoDiscoveredTests = false }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><title>远行档案</title>
+<style>
+  body { margin: 0; display: flex; align-items: center; justify-content: center;
+         height: 100vh; color: #f0f4fc; }
+  #panel { width: 266px; background: #11192afc; border: 1px solid #405272;
+    border-top: 2px solid #82e4c7; padding: 12px; border-radius: 4px; }
+  .row, .identity { display: flex; align-items: center; gap: 6px; }
+  .row { justify-content: space-between; }
+  .kicker { color: #82e4c7; letter-spacing: 1px; }
+  .muted, .caption { color: #a3b5cf; }
+  .identity { margin: 9px 0; gap: 9px; }
+  .icon { padding: 4px; background: #23334e; border-radius: 3px; }
+  item { display: block; width: 24px; height: 24px; }
+  .facts { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .name { font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+  .stat { flex: 1; background: #1d2a41; padding: 7px; border-radius: 2px; }
+  .value { font-size: 11px; color: #fae1a2; margin-top: 5px; }
+  .caption { margin: 9px 0; }
+  button { height: 19px; background: #263650; border: 1px solid #435575;
+    flex: 1; border-radius: 2px; color: #edf4ff; }
+  button:hover { border-color: #8ef0d1; background: #34506b; }
+  #pin { background: #80dfc2; color: #0d2631; border-color: #80dfc2; }
+  #pin:hover { background: #a0f4d9; }
+  #exit { flex: none; width: 16px; height: 16px; padding: 0; }
+</style></head>
+<body>
+  <main id="panel">
+    <div class="row"><span class="kicker">远行档案  /  TRAVEL LOG</span><button id="exit" title="关闭" @click="vellum.close()">×</button></div>
+    <div class="identity">
+      <div class="icon"><item id="minecraft:compass" tooltip></item></div>
+      <div class="facts"><div class="name">{{ playerName }}</div><span class="muted">{{ worldName }} · {{ groupName }}</span></div>
+      <span class="muted">{{ provider }}</span>
+    </div>
+    <div class="row">
+      <div class="stat"><div class="muted">步行距离</div><div class="value">{{ meters }} m</div></div>
+      <div class="stat"><div class="muted">在线时间</div><div class="value">{{ minutes }} min</div></div>
+      <div class="stat"><div class="muted">经验等级</div><div class="value">Lv. {{ level }}</div></div>
+    </div>
+    <div id="feedback" class="caption">{{ feedback }}</div>
+    <div class="row">
+      <button id="refresh" @click="vellum.send('action', {name:'refresh'})">刷新档案</button>
+      <button id="pin" @click="vellum.send('action', {name:'pin'})">固定到 HUD</button>
+    </div>
+  </main>
+</body></html>

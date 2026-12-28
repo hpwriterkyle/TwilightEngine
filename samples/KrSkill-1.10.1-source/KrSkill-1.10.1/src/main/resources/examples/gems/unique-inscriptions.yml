@@ -1,0 +1,15 @@
+# 合并到 plugins/KrSkill/config.yml 的 gems 节中。
+# warrior、bloodbath 必须替换成真实职业 ID 和技能 ID（不能填显示名称）。
+gems:
+  unique-inscriptions:
+    bloodbath_x:
+      enabled: true
+      # 通过 MythicMobs 物品 ID 识别刻印；无需包含“辅助宝石”Lore。
+      mythic-item: KrSkill_Unique_Bloodbath_X
+      targets:
+        - job: warrior
+          skill: bloodbath
+          # active = 普通主动技能；rage = 怒气技能。同名技能严格区分。
+          kind: active
+          # 这里填写替换后实际释放的 MythicMobs 技能名。
+          mythic-skill: KrSkill_Bloodbath_B

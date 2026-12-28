@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><title>装备工坊</title>
+<style>
+* { box-sizing:border-box; }
+body { margin:0; color:#d6b779; font-size:9px; }
+#workshop { width:100vw; height:100vh; background:#121313; outline:1px solid #c4a16b; outline-offset:1px; }
+aside { position:absolute; inset:0 auto 0 0; width:185px; background:#241a18; border-right:1px solid #8b6f45; }
+button { display:block; position:absolute; padding:0; border:1px solid #9e7e4f; background:#332a24; color:#e7d2aa;
+         text-align:center; font:inherit; border-radius:0; height:17px; line-height:15px; }
+button:hover { background:#58432d; border-color:#ffdb91; }
+button.off { border-color:#50483d; background:#211f1d; color:#716c61; }
+nav button { width:53px; top:7px; height:19px; line-height:17px; left:8px; }
+#strengthen { left:64px; } #inherit { left:120px; }
+.well { position:absolute; top:52px; left:20px; width:56px; text-align:center; }
+.right { left:106px; } .second { top:95px; color:#a79b83; }
+slot { display:block; width:18px; height:18px; background:#352c25; border:1px solid #776249; }
+.well slot { position:absolute; left:15px; top:10px; width:26px; height:26px; border:1px solid #ba9762; background:#171515; box-shadow:inset 0 0 0 1px #3b2f27; }
+#execute { left:10px; bottom:122px; width:164px; height:18px; line-height:16px; }
+#accept, #cancel { bottom:101px; left:10px; width:80px; } #cancel { left:94px; }
+.legend { position:absolute; left:10px; bottom:84px; height:10px; color:#ac9b7d; }
+.bag { position:absolute; left:10px; bottom:28px; display:grid; grid-template-columns:repeat(9,18px); width:162px; height:54px; }
+.hotbar { bottom:6px; height:18px; }
+article { position:absolute; top:0; bottom:0; left:192px; right:8px; color:#bdbbb4; }
+.heading { position:absolute; left:5px; top:11px; color:#e0c58d; }
+.hint { position:absolute; left:5px; top:26px; color:#8e938d; }
+.columns { position:absolute; left:7px; top:44px; right:43px; color:#9b9990; display:flex; }
+.columns span,.values span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.columns i,.values i { width:16px; color:#f1ca70; font-style:normal; text-align:center; }
+.cards { position:absolute; left:0; right:0; top:58px; }
+.card { position:relative; margin-bottom:5px; border:1px solid #514b3b; background:#181919; }
+.card.active { border-color:#d5b677; background:#24221c; }
+.label { position:absolute; left:-1px; top:-1px; bottom:-1px; border-left:2px solid #84b5c4; padding:4px 0 0 5px; color:#84b5c4; }
+.label.prefix { color:#bba16a; border-color:#bba16a; } .label.locked { color:#dfbd72; border-color:#dfbd72; }
+.values { position:absolute; left:6px; top:16px; right:42px; display:flex; }
+.changed { color:#d9c085; } .card button { width:34px; right:1px; top:6px; }
+.empty { margin-top:32px; text-align:center; color:#8c8e83; line-height:16px; } .empty div { color:#666f67; }
+footer { position:absolute; bottom:9px; left:0; right:0; height:17px; line-height:17px; text-align:center; color:#a7a897; }
+footer button { top:0; width:26px; } #prev { left:0; } #next { right:0; }
+</style></head>
+<body><main id="workshop">
+<aside>
+  <nav>
+    <button id="reforge" data-action="tab:REFORGE" :class="{off:pending}">{{ tab==='REFORGE'?'◆ ':'' }}重铸</button>
+    <button id="strengthen" data-action="tab:STRENGTHEN" :class="{off:pending}">{{ tab==='STRENGTHEN'?'◆ ':'' }}强化</button>
+    <button id="inherit" data-action="tab:INHERIT" :class="{off:pending}">{{ tab==='INHERIT'?'◆ ':'' }}继承</button>
+  </nav>
+  <div class="well">{{ tab==='INHERIT'?'来源装备':'装备' }}<slot index="10"></slot></div>
+  <div class="well right">{{ tab==='STRENGTHEN'?'强化道具':tab==='INHERIT'?'继承道具':'重铸道具' }}<slot index="12"></slot></div>
+  <div class="well second">{{ tab==='STRENGTHEN'?'幸运石':'锁定道具' }}<slot index="14"></slot></div>
+  <div class="well right second" v-if="target">目标装备<slot index="19"></slot></div>
+  <button id="execute" data-action="execute">{{ tab==='REFORGE'?(pending?'继续重铸':'执行重铸'):tab==='STRENGTHEN'?'执行强化':'预览继承' }}</button>
+  <button id="accept" data-action="accept" :class="{off:!pending}">{{ tab==='INHERIT'?'确认继承':'采用新结果' }}</button>
+  <button id="cancel" data-action="cancel" :class="{off:!pending}">保留原装备</button>
+  <div class="legend">背包</div>
+  <div class="bag"><slot v-for="i in 27" :index="53+i"></slot></div>
+  <div class="bag hotbar"><slot v-for="i in 9" :index="80+i"></slot></div>
+</aside>
+<article>
+  <div class="heading">装备词条</div>
+  <div class="hint">{{ pending?'候选预览 · 确认后生效':'点击卡片选中；点击右侧锁定' }}</div>
+  <div class="columns"><span>原词条</span><i v-if="result"></i><span v-if="result">重铸结果</span></div>
+  <div class="cards">
+    <div class="card" v-for="card in cards" :class="{active:card.active}" :style="{height:(stride-5)+'px'}"
+         data-action="select" :data-id="card.index" :title="'原词条：'+card.before+(result?'\n新词条：'+card.after+'\n'+(card.changed?'此词条发生变化':'此词条保持不变'):'')">
+      <div class="label" :class="{prefix:card.prefix,locked:card.locked}">{{ card.label }}</div>
+      <div class="values"><span>{{ card.before }}</span><i v-if="result">{{ card.changed?'→':'' }}</i><span v-if="result" :class="{changed:card.changed}">{{ card.after }}</span></div>
+      <button data-action="toggle" :data-id="card.index" :class="{off:pending || card.before==='—'}" :style="{height:(stride-19)+'px',lineHeight:(stride-21)+'px'}">{{ card.locked?'解锁':'锁定' }}</button>
+    </div>
+    <div v-if="!cards.length" class="empty">放入装备后显示可见词条<div>只显示物品 Lore 中存在的词条</div></div>
+  </div>
+  <footer><button id="prev" data-action="prev" :class="{off:number===1}">‹</button>第 {{ number }} / {{ pages }} 页<button id="next" data-action="next" :class="{off:number===pages}">›</button></footer>
+</article>
+</main></body></html>

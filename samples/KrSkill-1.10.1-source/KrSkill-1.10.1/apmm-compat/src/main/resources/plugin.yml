@@ -1,0 +1,6 @@
+name: KrDamageAP
+version: 1.0.5
+main: cn.kr.apmm.KrDamageAP
+api-version: '1.21'
+depend: [MythicMobs, AttributePlus]
+softdepend: [PlaceholderAPI]

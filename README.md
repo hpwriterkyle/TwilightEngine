@@ -1,0 +1,81 @@
+# TwilightEngine · 0.5.0 开发版
+
+面向 Minecraft 1.21.1 的 HTML 自定义界面引擎。Fabric 客户端用独立的 Vellum 分叉渲染，Bukkit 插件通过 `twilight:ui` 传输页面 ID、数据和动作。第三方插件可打开**非原版**页面，不必创建箱子、注册 `MenuType` 或修改引擎代码。
+
+[安装与体验](INSTALL.md) · [构建产物](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightEngine-0.5.0-mc1.21.1.zip) · [早期可行性评估](docs/feasibility.md)
+
+## KrForge / KrSkill 扩展
+
+两个业务插件及其 Fabric 界面通过引擎的[模块 API](docs/MODULES.md) 共用 `twilight:ui`，不再各自维护通道、心跳、分片或聊天命令转发。引擎不依赖这两个插件；普通 HTML 页面继续使用 `TwilightUi`。两个扩展可以同时运行，不占用远程 HTML HUD 槽位。
+
+0.5 将两个扩展的界面全部迁到 HTML，沿用各自原来的界面。KrForge 的深色工坊包括词条对比、锁定、翻页和[继承目标](docs/screenshots/inherit.png)；KrSkill 的棕金色面板包括[镶嵌](docs/screenshots/sockets.png)、兑换、[刻印](docs/screenshots/inscriptions.png)、技能介绍、普攻替换和确认弹窗。自动攻击菜单、技能栏、[目标血条](docs/screenshots/targets.png)及附着提示也使用 HTML。Minecraft 仍负责真实物品、容器操作和世界投影。样例包的 `examples/TwilightSamplesUI` 可直接作为资源包编辑，用 F3+T 重载。
+
+[安装、依赖与构建](samples/README.md) · [样例包](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightSamples-0.5.0-mc1.21.1.zip) · [可编辑 HTML 资源包](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightSamplesUI-0.5.0-mc1.21.1.zip) · [工坊](docs/screenshots/workshop.png) · [强化切页](docs/screenshots/strengthen.png) · [职业与技能](docs/screenshots/skills.png)
+
+## 验证路线
+
+- 客户端用 Java 21、Fabric Loader 0.19.5、Fabric API `0.116.17+1.21.1` 和压缩包 `client/mods` 下两个 JAR。不要额外安装官方 Vellum。服务端将 `server/plugins` 下两个 JAR 放进 Paper/Spigot 1.21.1。LuckPerms 可选。
+- 在信任的服务器收到提示后执行 `/twui on`，再输入 `/tprofile`。档案是 HTML Screen，不是库存 GUI。指南针使用原生 `<item tooltip>`。刷新时从 Bukkit 读取统计，如存在 LuckPerms 则通过它的 API 读取当前权限组，无此插件时退回 Bukkit 基础档案。
+- 点击“固定到 HUD”后全屏页关闭，档案变为常驻 HTML HUD。按 T 打开聊天再点击“刷新”或“取消固定”。没有开启聊天时，HUD 不拦截视角和鼠标。`/twui off` 停用服务器 UI，授权不跨连接。
+- `/twui hud all on` 切换到本地 HTML HUD；`/twui hud food off` 只恢复原版饥饿条；`/twui hud all off` 恢复全部。五个组件 `health / food / armor / hotbar / xp` 互相独立，保留 `/twui xp`。默认关闭，断线重置，单人可用。
+- 试用资源包 [TwilightDock](examples/TwilightDock)：仅用 HTML 把九个原生快捷栏物品移动到左上角工具盘，不接管其余组件。见 [HUD 字段及主题开发](docs/HUD.md)、[默认页面](fabric/src/main/resources/assets/twilight/twilight/player.html)、[本地数据绑定](fabric/src/main/java/dev/twilight/fabric/PlayerHud.java) 和 [原版注入点](fabric/src/main/java/dev/twilight/fabric/mixin/GuiMixin.java)。
+
+**1.21.1 实机截图**：[独立档案与 LuckPerms](docs/screenshots/profile.png) · [物品 Tooltip](docs/screenshots/tooltip.png) · [本地 + 远程 HUD](docs/screenshots/pinned.png) · [九宫格工具盘](docs/screenshots/dock.png) · [混合原版饥饿条](docs/screenshots/mixed.png)
+
+## 开发自己的插件界面
+
+完整代码：[API](bukkit/src/main/java/dev/twilight/bukkit/api/TwilightUi.java) · [示例插件入口](example/src/main/java/dev/twilight/example/ProfilePlugin.java) · [页面及回调](example/src/main/java/dev/twilight/example/ProfilePage.java) · [LuckPerms 适配](example/src/main/java/dev/twilight/example/LuckPermsBridge.java) · [页面 HTML](fabric/src/main/resources/assets/twilight/twilight/profile.html) · [HUD HTML](fabric/src/main/resources/assets/twilight/twilight/travel.html)
+
+1. 在自己的插件中 `compileOnly` 引入 `TwilightEngine-Bukkit-0.5.0.jar` 和所需第三方 API，**不要**把引擎 API 再打包。`plugin.yml` 添加 `depend: [TwilightEngine]`；其他插件按需 `depend` 或 `softdepend`。在 Bukkit 主线程调用服务。
+2. 通过已启用的客户端资源包或服务器资源包提供 HTML，1.21.1 的 `pack_format` 是 34。页面 `myquests:daily` 映射到 `assets/myquests/twilight/daily.html`。可使用相对路径引用 CSS 和 JS。替换已有页面也只需提供同路径的资源。调试时可用 F3+T 重载。插件 JAR 自身的 resources 不会自动发到远端客户端。
+3. 将业务数据作为 `JsonObject` 传入，页面只发动作名和参数。以下示例在 `JavaPlugin` 类内执行，`player` 为当前玩家：
+
+```java
+TwilightUi ui = getServer().getServicesManager().load(TwilightUi.class);
+if (ui == null || !ui.ready(player) || !player.hasPermission("myquests.read")) return;
+JsonObject initial = new JsonObject();
+initial.addProperty("level", player.getLevel());
+ui.open(this, player, TwilightUi.Layer.SCREEN, "myquests:daily", initial, Map.of(
+    "refresh", (session, args) -> {
+        if (!player.hasPermission("myquests.read")) { session.close(); return; }
+        JsonObject next = new JsonObject();
+        next.addProperty("level", player.getLevel()); // 在此处调用实际业务插件 API
+        session.update(next);
+    }
+));
+```
+
+```html
+<main style="width:160px; margin:auto; background:#132036; color:white; padding:10px">
+  <item id="minecraft:experience_bottle" tooltip></item>
+  当前等级 {{ level }}
+  <button @click="vellum.send('action', {name:'refresh',args:{}})">刷新</button>
+  <button @click="vellum.close()">关闭</button>
+</main>
+```
+
+`Layer.HUD` 使用同样的接口。一个连接同时保有一个远程 Screen 和一个远程 HUD，同层打开新页面会使旧句柄失效。`Session.update()` **替换**整个数据对象；`active()` 和 `close()` 管理生命周期。耗时操作请异步完成，返回主线程后重新确认 `session.active()` 和业务权限。禁用所属插件、关闭页面或断线时会清理会话。
+
+### 信任边界与限制
+
+- HTML 无权任意调用插件方法或执行控制台指令。服务端只分发当前玩家、当前会话、已注册的动作；`args` 仍不可信。余额、价格、库存、资格均须由业务插件重新查询，写操作还应自行去重。不要使用玩家输入拼接 HTML。
+- 协议 v1：一条 plugin message = 一份 UTF-8 JSON，无额外字符串前缀。单包上限 24 KiB，JSON 从根对象计最大深度 12；服务端每连接每秒窗口最多处理 32 条消息（撤销授权除外）。只传客户端已有资源的 ID，不下发任意代码。若有其他 Screen 打开或页面不存在，拒绝打开并通知服务端。客户端无 Mod 或未同意时 `ready()` 为 false。
+- 引擎默认只提供五个原版 HUD 组件的独立覆写；容器接管需要客户端扩展主动绑定，不全局替换玩家背包。尚不提供通用物品交易、完整建筑 `<scene>` 绘制或任意浏览器 API。
+
+## 构建与分叉维护
+
+Windows：Git、JDK 21（需要 javac），第一次构建需要联网。以下脚本优先使用 `C:\Program Files\Java\jdk-21`，也可传 `-Jdk` 指向其他 JDK 21。不会更改系统 Java 配置。
+
+```powershell
+.\build.ps1
+```
+
+- [独立分叉](upstream/vellum-1.21.1.patch)：本地 Git 仓库 `upstream/vellum`，分支 `twilight/1.21.1`，历史基线 `2c2e99b3215d422815b282e78855449a92d652b9`，远程 `upstream` 指向 MaxLeiter/vellum。局部槽位支持基于 `df77e1d`，完整改动见随附补丁。本仓库只保存补丁，构建时恢复独立源码。版本 `0.10.1+twilight.3` 保留 `vellum` 模组 ID，额外提供 `vellum_twilight` 和 `vellum_local_slots`，供 Loader 区分官方包和旧分叉。新接口 `VellumHud.unregister` 释放动态 HUD 和缓存数据。
+- 首次缺少分叉目录时，脚本会克隆固定上游版本并应用 [分叉补丁](upstream/vellum-1.21.1.patch)。已有目录不会被重置。若单独维护分叉，请在提交后将项目补丁一起更新：`git -C upstream/vellum diff --output=../vellum-1.21.1.patch --binary --full-index 2c2e99b3215d422815b282e78855449a92d652b9 HEAD`。
+- 也可手工分两次运行：`./gradlew -p upstream/vellum --configure-on-demand :fabric:1.21.1:remapJar`，然后 `./gradlew distribution`。第二步从本地读取独立 JAR，构建 `protocol`、`fabric`、`bukkit`、`example`，执行测试并生成 `build/distributions` 下的 ZIP。分叉修改版本时同步更新 `build.gradle`、`samples/build.gradle` 和 `fabric.mod.json`。
+- 后续建筑预览的扩展点是分叉的 1.21.1 `client/replaced/SceneContent.java` 和 `client/render/Scene.java`（构建后位于 `upstream/vellum/common/versions/1.21.1/src/main/java/dev/vellum/mod/`），当前前者的 `paint` 仍为空。
+
+## 验证
+
+- `distribution` 执行 [协议测试](protocol/src/test/java/dev/twilight/protocol/FrameTest.java)、[业务会话与 HTML 交互测试](example/src/test/java/dev/twilight/bukkit/ProfileFlowTest.java)、[HUD 模板与降级测试](fabric/src/test/java/dev/twilight/fabric/PlayerHudTest.java) 和 [槽位校验](fabric/src/test/java/dev/twilight/fabric/api/SlotLayoutTest.java)。`sampleDistribution` 还会运行[HTML 模板与交互测试](samples/src/test/java/dev/twilight/samples/TemplatesTest.java)。使用真实 HTML/CSS、Rhino 和 Java 处理器；这组测试不要求游戏或服务器进程。
+- 额外的 [双端联调](docs/SMOKE.md) 使用真实 Minecraft 1.21.1、Fabric 发布 JAR、Paper 1.21.1-133、TwilightProfile、LuckPerms 5.5.95。探针位于独立 `smoke` 源集，不随模组发布，不在普通构建中自动启动游戏。`poc/` 是早期实验，不是部署依赖。

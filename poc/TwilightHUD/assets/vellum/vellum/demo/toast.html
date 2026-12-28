@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+  <title>暮色委托</title>
+  <style>
+    #quest {
+      position: fixed; top: 10px; right: 10px; width: 152px; padding: 8px;
+      background: #11192bf2; color: #edf4ff; border: 1px solid #435273;
+      border-top: 2px solid #85e1ca; border-radius: 3px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; }
+    .label { color: #85e1ca; }
+    .hint { color: #b2bfdb; }
+    .objective { display: flex; align-items: center; gap: 7px; margin: 8px 0; }
+    .icon { padding: 3px; background: #263552; border-radius: 2px; }
+    item { display: block; width: 18px; height: 18px; }
+    .meter { flex: 1; }
+    .track { background: #354460; height: 3px; margin-top: 5px; }
+    #fill { background: #85e1ca; height: 3px; }
+    #collect { width: 100%; height: 17px; background: #293c59; color: #edf4ff; border: 1px solid #496283; }
+    #collect:hover { border-color: #85e1ca; color: #85e1ca; }
+    #collect:active { background: #182840; }
+  </style>
+</head>
+<body>
+  <aside id="quest">
+    <div class="row"><span class="label">暮色委托 · 演示</span><span class="hint">按 T 交互</span></div>
+    <div class="objective">
+      <div class="icon"><item id="minecraft:amethyst_shard" :count="collected" tooltip></item></div>
+      <div class="meter">
+        <div class="row"><span>紫水晶碎片</span><span id="progress">{{ collected }} / 8</span></div>
+        <div class="track"><div id="fill" :style="{ width: (collected * 12.5) + '%' }"></div></div>
+      </div>
+    </div>
+    <button id="collect" @click="collected = collected === 8 ? 3 : collected + 1; vellum.send('answer', 'preview:' + collected)">{{ collected === 8 ? '已集齐 · 重新演示' : '模拟采集 +1' }}</button>
+  </aside>
+  <script>
+    // Local preview only. Never grant items or report authoritative progress from HTML.
+    vellum.state({ collected: 3 });
+  </script>
+</body>
+</html>

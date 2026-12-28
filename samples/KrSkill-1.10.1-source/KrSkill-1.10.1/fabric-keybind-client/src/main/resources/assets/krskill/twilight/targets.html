@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><title>目标状态</title>
+<style>
+  body { margin: 0; color: #f1f4fa; pointer-events: none; }
+  #targets { width: 100vw; height: 100vh; }
+  .target { position: fixed; width: 185px; height: 22px; transform-origin: 0 0;
+            font-size: 9px; text-shadow: 0 1px #0e1019; }
+  .name { width: 144px; text-align: center; white-space: nowrap; overflow: hidden; line-height: 11px; }
+  .track { position: absolute; left: 0; top: 12px; width: 144px; height: 6px; background: #25151b; }
+  .trail, .health { position: absolute; left: 0; top: 0; height: 6px; background: #ff6b78; }
+  .health { box-sizing: border-box; background: #e3132d; border-top: 1px solid #ff5264; }
+  .percent { color:#ffe6ea; position: absolute; left: 149px; top: 10px; }
+  .attachment { position:fixed; box-sizing:border-box; transform-origin:0 0; font-size:9px; text-shadow:1px 1px #080b12; }
+  .self { background:#101725d9; border-top:1px solid #4f617d; padding:0 6px; box-shadow:2px 2px #0005; }
+  .heading { color:#bac6d9; padding:5px 0 0 2px; height:14px; }
+  .effect { position:relative; overflow:hidden; padding-left:21px; white-space:nowrap; }
+  .symbol { position:absolute; left:0; top:4px; width:16px; text-align:center; }
+  .label { float:right; color:#e5ebf5; }
+  .meter, .pulse { position:absolute; left:21px; right:0; top:12px; height:5px; background:#111725; }
+  .meter div { height:5px; } .pulse { top:18px; height:1px; }
+</style></head>
+<body><div id="targets">
+  <div class="target" v-for="t in targets" :style="{left: t.x+'px', top: t.y+'px', transform: 'scale('+t.scale+')'}">
+    <div class="name">{{ t.name }}</div>
+    <div class="track"><div class="trail" :style="{width:t.trail+'px'}"></div><div class="health" :style="{width:t.hp+'px'}"></div></div>
+    <div class="percent">{{ t.percent }}%</div>
+  </div>
+  <div class="attachment" v-for="a in attachments" :class="{self:a.self}" :style="{left:a.x+'px',top:a.y+'px',width:a.width+'px',transform:'scale('+a.scale+')'}">
+    <div class="heading" v-if="a.self">附着积蓄</div>
+    <div class="effect" v-for="r in a.rows" :style="{color:r.color,opacity:r.alpha,height:r.height+'px'}">
+      <span class="symbol">{{ r.symbol }}</span><span class="label">{{ r.label }}</span>{{ r.name }}
+      <div class="meter"><div :style="{backgroundColor:r.color,width:r.fill+'%'}"></div></div>
+      <div class="pulse" v-if="r.pulse" :style="{backgroundColor:r.color,opacity:r.pulse}"></div>
+    </div>
+  </div>
+</div></body></html>

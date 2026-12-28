@@ -1,0 +1,13 @@
+# 放入 plugins/MythicMobs/Skills/KrSkill-Roll.yml，然后执行 /mm reload。
+# config.yml: combat.roll.mythic-skill: KrSkill_Roll
+# 免伤由本技能即时施加，持续 8 tick（0.4 秒），不要把 delay 放在免伤前。
+KrSkill_Roll:
+  Skills:
+    - onDamaged{auraName=KrSkill_Roll_Dodge;onDamaged=KrSkill_Roll_DodgeFeedback;cancelEvent=true;duration=8} @self
+    - sound{s=entity.player.attack.sweep;v=0.7;p=1.4} @self
+    - effect:particles{p=cloud;amount=8;hS=0.25;vS=0.15;speed=0.02} @self
+
+KrSkill_Roll_DodgeFeedback:
+  Skills:
+    - sound{s=entity.player.attack.nodamage;v=0.7;p=1.5} @self
+    - effect:particles{p=crit;amount=6;hS=0.3;vS=0.3;speed=0.02} @self

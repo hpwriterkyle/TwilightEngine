@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "krforge",
+  "version": "${version}",
+  "name": "KrForge 装备工坊",
+  "description": "Paper 1.21.1 装备重铸、强化与继承可视化界面",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "cn.krforge.client.KrForgeClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "twilightengine": ">=0.5.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

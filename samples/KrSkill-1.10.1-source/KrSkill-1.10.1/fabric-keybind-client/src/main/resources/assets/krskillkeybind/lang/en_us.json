@@ -1,0 +1,14 @@
+{
+  "key.categories.krskillkeybind": "KrSkill",
+  "key.krskillkeybind.r": "Trigger Skill R",
+  "key.krskillkeybind.t": "Trigger Skill T",
+  "key.krskillkeybind.g": "Trigger Skill G",
+  "key.krskillkeybind.h": "Trigger Skill H",
+  "key.krskillkeybind.v": "Trigger Skill V",
+  "key.krskillkeybind.hint": "Rebind to a keyboard or mouse button in Controls",
+  "key.krskillkeybind.shield": "Shield block (hold)",
+  "key.krskillkeybind.roll": "Roll",
+  "key.krskillkeybind.jobs": "Jobs and skills",
+  "key.krskillkeybind.q": "Skill slot Q",
+  "key.krskillkeybind.f": "Skill slot F"
+}

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "cn.kr.krskillkeybind.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ShieldUseMixin",
+    "SkillInputMixin",
+    "KeyboardSkillMixin",
+    "MouseSkillMixin",
+    "PunchyShieldHoldMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

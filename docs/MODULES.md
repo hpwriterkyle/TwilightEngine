@@ -1,0 +1,114 @@
+# TwilightEngine 0.5 · 界面模块与嵌入式 HTML
+
+只需要资源包里的 HTML 页面、HUD 和按钮时，用 `TwilightUi.open` 即可。不需要为每个页面安装 Fabric 扩展。已有原生容器、按键、3D 目标标记或需要并行更新多个 HUD 时，使用 `TwilightModules` 和 `ClientModules`。它们与 HTML 共用引擎授权和同一物理通道，不占用 `TwilightUi` 的 `SCREEN` / `HUD` 会话。没有远程脚本、类加载或通用命令执行入口。
+
+## 最小接入
+
+服务端 `compileOnly` 引用 TwilightEngine-Bukkit，`plugin.yml` 声明 `depend: [TwilightEngine]`。Fabric 端只在编译时引用 TwilightEngine-Fabric，声明 `"twilightengine": ">=0.5.0"`。不要将引擎 API 再打包。`ClientModules` 的通信签名只用 Java 和 Gson。嵌入式渲染 API 还使用 Minecraft 类型；Yarn 项目请用 Loom 的 `modCompileOnly files("…/TwilightEngine-Fabric-0.5.0.jar")` 引入 remap 后的 JAR，不能只用 `compileOnly files(...)`。客户端需要同时安装 `0.10.1+twilight.3` 分叉。
+
+Bukkit 插件中（`dev.twilight.bukkit.api.TwilightModules`）：
+
+```java
+private TwilightModules.Endpoint journal;
+@Override public void onEnable() {
+    var engine = Objects.requireNonNull(getServer().getServicesManager().load(TwilightModules.class));
+    journal = engine.register(this, "journal", 1, Map.of("refresh", (player, args) -> {
+        if (!player.hasPermission("journal.read")) return;
+        var data = new JsonObject();
+        data.addProperty("level", player.getLevel());
+        journal.publish(player, "summary", data);
+    }), player -> {}, player -> {});
+}
+@Override public void onDisable() { if (journal != null) journal.close(); }
+```
+
+Fabric 客户端中（`dev.twilight.fabric.api.ClientModules`）：
+
+```java
+private ClientModules.Endpoint journal;
+private JsonObject summary;
+@Override public void onInitializeClient() {
+    journal = ClientModules.register("journal", 1,
+            Map.of("summary", data -> summary = data), () -> summary = null);
+}
+// 在自己的按键或按钮回调中调用，不要自行发送网络包。
+boolean refresh() { return journal.active() && journal.action("refresh", new JsonObject()); }
+```
+
+## 生命周期与限制
+
+- 两端均在游戏主线程操作。每个客户端扩展在初始化时注册一次，模块名全局唯一。模块、动作与主题名使用 `[a-z][a-z0-9_.-]{0,47}`，版本为 1 至 999999999 的正整数。客户端最多注册 64 个模块。
+- `/twui on` 后发送已安装模块清单，服务端只激活同名同版本模块，后注册的插件也会匹配在线玩家。`register` 的最后两个回调依次为就绪和清理；对已在线玩家，就绪回调可能在 `register` 返回前同步触发。高频发布前先判断 `ready(player)`，避免对未授权玩家构造状态。
+- 每一对玩家和模块有独立的连接内编号。`/twui off`、退出服务器、通道失效、关闭端点或业务插件停用会清理相关状态；重新激活不能复用旧编号。清理回调负责丢弃业务会话、界面缓存、输入状态；无需再次发包。客户端按 `active()` 决定是否接管原版操作。
+- 使用 `EVENT` 传入已注册动作，参数为最多 2048 字节的 UTF-8 JSON 对象，不开放反向分片。动作与页面共享每连接 32 条/秒的窗口，撤销授权不受该预算阻塞。动作发送成功不代表业务成功，结果需通过快照反馈。
+- `publish` 只向已就绪玩家推送 JSON 快照。小消息直接发送；大消息由引擎切为 16 KiB 的原始片段、以 Base64 放入不超过 24 KiB 的物理帧。单份最多 4 MiB，每连接最多一份未完成快照，超时 10 秒。编号、模块、主题、总长或顺序不一致的分片不会触发业务回调。`publish` 返回 false 表示当前不可用或数据过大；不合法名称、过深 JSON 等属于调用错误。普通 HTML 帧仍保持原来的 24 KiB 限额。
+- 协商不是身份认证。插件必须重新校验权限、玩家状态、会话令牌、业务版本、请求顺序和冷却。客户端不能决定权威库存、货币或技能结果。不要把玩家交来的字符串当成命令执行。
+
+## 在已有 HUD / Screen 中使用 HTML
+
+`dev.twilight.fabric.api.HtmlSurface` 是客户端的本地文档，不打开新 Screen、不占用远程 `TwilightUi` 会话，也不发送网络消息。一个组件长期持有同一个实例，在客户端线程绘制。传入固定的本地资源名和一个**可见的根元素 ID**，不要由服务端拼接 URL。下面使用 Yarn 名称；官方映射中的 `DrawContext` 是 `GuiGraphics`。
+
+```java
+private final HtmlSurface meter = new HtmlSurface("journal:twilight/meter.html", "meter");
+private final HtmlSurface panel = new HtmlSurface("journal:twilight/panel.html", "panel",
+        Map.of("refresh", ignored -> refresh()));
+
+// 在 HudRenderCallback 中，先判断模块激活、F1、玩家及当前 Screen 状态。
+void hud(DrawContext ctx) {
+    if (journal.active() && summary != null && !meter.renderHud(ctx, summary)) drawNativeMeter(ctx);
+}
+// 在 Screen.render 中。mx/my、width/height 与传入绘制矩阵的局部坐标系一致。
+boolean paint(DrawContext ctx, int mx, int my) {
+    return summary != null && panel.render(ctx, width, height, mx, my, summary, null);
+}
+```
+
+`assets/journal/twilight/panel.html` 片段：
+
+```html
+<main id="panel">
+  <span>等级 {{ level }}</span>
+  <button @click="vellum.send('action',{name:'refresh'})">刷新</button>
+</main>
+```
+
+- 在页面生效时转发 `mouseClicked(x,y,button)`、`mouseReleased(x,y,button)`、`mouseScrolled(x,y,horizontal,vertical)`，并隔离下层原生按钮。HUD 用 `renderHud`，不传指针。不是完整浏览器输入法或通用键盘桥。
+- 每次转发鼠标左键释放时最多派发一个已注册的 `action`，`args` 缺省为空对象。动作在文档输入处理返回后执行，允许切页或关闭。定时器或页面加载时的 `send` 不直接触发回调。需要关闭宿主时注册显式的 `close` 动作。不要把模板中的动作名或参数无条件转发给服务端。
+- 模板只接收显示数据。会话令牌、版本、请求序号留在 Java，由回调按当前状态构造业务请求。文档自动跳过相同的 JSON 快照。按 F3+T 可重新载入资源。`render` 返回 `false` 时禁用交互或使用完整的备用布局，不能继续处理不可见的控件。切页、`Screen.removed()` 和模块清理时调用相应的 `close()`，下次绘制会新建文档。
+
+### DOM 命中与拖动
+
+对于需区分左键、右键、拖动和释放目标的界面，给控件加 `data-action` 和可选的 `data-id`。例如 `<div data-action="slot" :data-id="cell.index"><item :id="cell.item"></item></div>`。在宿主的输入回调中调用 `panel.hit(localX,localY)`，查找真实 DOM 命中结点及其最近的控件祖先。子物品、滚动偏移、裁剪和变换都由 Vellum 处理，不必再维护 Java 碰撞矩形。滚动条、无效文档或未命中时返回 `Hit.NONE`。`panel.scrollTo("details",0)` 可在切换条目时复位详情滚动。
+
+```java
+var hit = panel.hit(localX, localY);
+int i = hit.index(); // 非整数为 -1
+if (button == 1 && hit.action().equals("slot") && i >= 0 && i < slots.size()) {
+    unbind(slots.get(i)); // 从当前业务快照取真实对象，不接受页面传来的操作名或服务端 ID
+}
+```
+
+`hit` 是本地查询，不会分发 `action` 或创建网络请求。宿主仍要把左键按下、释放及滚轮转给需要滚动的文档，不要为同一个控件重复绑定 `@click` 和手势处理器。所有 `data-*` 都是可由资源包修改的不可信字符串。缩放页面时，输入先除以绘制比例，再减去文档原点。
+
+## 绑定已有容器的真实槽位
+
+`dev.twilight.fabric.api.SlotLayout` 在每帧收集 `<slot index="…">` 的 16×16 物品区域。以原生容器左上角作为文档原点（先平移绘制矩阵），再在原生物品渲染之前应用。以下例子只允许索引 10 出现在 `(4,4)` 起的 60×44 区域中：
+
+```java
+// 在创建或改变布局时配置，不要每帧重复 require。
+SlotLayout layout = new SlotLayout(handler.slots.size()).require(10, 4, 4, 60, 44);
+// 在 drawBackground 内，模板应包含可见根节点和 <slot index="10"></slot>。
+ctx.getMatrices().push();
+try {
+    ctx.getMatrices().translate(x, y, 0);
+    if (panel.render(ctx, backgroundWidth, backgroundHeight, -1, -1, model, layout)) {
+        layout.apply(handler.slots);
+    } else {
+        restoreNativePositions(); // 恢复整组原生坐标和背景，不保留上一帧位置
+    }
+} finally { ctx.getMatrices().pop(); }
+```
+
+- 参数是容器槽位索引，不是物品 ID 或底层 `PlayerInventory` 索引。必须显式列出所有待绑定的槽位，且每个只出现一次。未列出的槽位不会被 `apply` 改动；不该显示的装饰槽由宿主用 `SlotLayout.move(slot, -10000, -10000)` 等方式移出命中范围。
+- 引擎检查必需项、范围、冲突和视口。Vellum 分叉会在 GUI 外层平移和正向缩放下先还原文档坐标，再按 16×16 居中取整。容器仍负责将鼠标换算到同一逻辑坐标系。不支持旋转或镜像整个容器。不要用 CSS 将原生物品本身缩放到不同尺寸。
+- `apply` 只提交当前成功帧一次，不重排 `handler.slots` 列表、不改物品栈，也不替代原版点击包或服务端 `InventoryClickEvent`。玩家背包的普通点击交回原版处理时，避免在事件内提前调用 `updateInventory()` 发回旧光标。

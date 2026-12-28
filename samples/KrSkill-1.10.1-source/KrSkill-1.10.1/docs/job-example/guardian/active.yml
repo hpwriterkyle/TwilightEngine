@@ -1,0 +1,15 @@
+skills:
+  guardian_command:
+    display: '&e守护号令'
+    lore:
+      - '&7自身与周围 10 格玩家获得 20 秒抗性提升 20%。'
+      - '&7嘲讽周围 15 格内敌人。'
+      - '&7冷却：45 秒。'
+    mythic-skill: guardian_command
+    level: 1
+    # damage: '(level*0.16+2.0)*%ap_技能伤害加成%'
+    mana-cost: 0
+    cast-time: 0
+    cooldown: 45
+    # 可选：当前主手 lore 必须包含该文本才允许释放。
+    # main-hand-lore: '[守护武器]'

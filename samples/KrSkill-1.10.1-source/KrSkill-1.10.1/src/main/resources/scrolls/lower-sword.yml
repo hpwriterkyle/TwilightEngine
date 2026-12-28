@@ -1,0 +1,5 @@
+id: lower-sword
+display: '&c下级剑术卷轴'
+icon: IRON_SWORD
+required-level: 0
+# 任务文件放在 plugins/KrSkill/scrolls/lower-sword/ 下，按文件名排序组成 S 型路线。

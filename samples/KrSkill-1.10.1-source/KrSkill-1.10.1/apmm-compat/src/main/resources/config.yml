@@ -1,0 +1,19 @@
+# Logs the input, resolved formula, and final attack attributes.
+debug: false
+# Safety limit for recursively triggered damage skills.
+max-depth: 8
+
+# basic=false excludes only these base values; all other AP attributes remain.
+# Names may be AP server names or default names. Adjust if your attributes are renamed.
+basic-excluded-attributes:
+  - 物理伤害
+  - 魔法伤害
+
+# Damage labels are unlimited. Map each label to an AP Other attribute and use
+# flags=label1,label2 in KrDamageAp. Values are percentages and add together.
+# The AP Other attributes themselves must be registered by AttributePlus; this
+# map lets KrDamageAP consume any number of existing or newly added attributes.
+# Example: 10 + 10 => the skill's final damage is multiplied by 1.20.
+damage-flags:
+  群体: 群体技能伤害
+  闪电: 闪电技能伤害

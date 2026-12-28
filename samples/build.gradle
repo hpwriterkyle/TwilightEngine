@@ -1,0 +1,106 @@
+plugins { id 'java' }
+
+// Exercise the HTML templates with the fork's real document engine, without launching Minecraft.
+repositories { mavenCentral() }
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation files('../upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.3.jar')
+}
+sourceSets.test.resources {
+    srcDir project(':forgeClient').file('src/main/resources')
+    srcDir project(':skillClient').file('src/main/resources')
+    include 'assets/*/twilight/*.html'
+}
+test { useJUnitPlatform() }
+
+// Keep optional server plugins and Yarn builds outside the engine's normal distribution.
+tasks.register('sampleJars', Sync) {
+    into layout.buildDirectory.dir('twilight-samples')
+    subprojects.each { child ->
+        dependsOn child.path + ':build'
+        boolean client = child.name.endsWith('Client')
+        into(client ? 'client/mods' : 'server/plugins') {
+            from providers.provider { child.tasks.named(client ? 'remapJar' : 'jar').get().archiveFile.get() }
+        }
+    }
+}
+
+// Do not silently turn the HTML pages back into partly hand-painted GUIs.
+tasks.register('verifyHtmlClients') {
+    def sources = files(project(':skillClient').fileTree('src/client/java') { include '**/*.java' },
+                        project(':forgeClient').fileTree('src/main/java') { include '**/*.java' })
+    inputs.files sources
+    doLast {
+        sources.each { source ->
+            if (source.getText('UTF-8') =~ /\bButtonWidget\b|\.(fill|fillGradient|drawText|drawTextWithShadow|drawTexture|drawItem|drawTooltip)\s*\(/)
+                throw new GradleException("Native UI drawing in HTML client: $source")
+        }
+    }
+}
+
+// Inspect the actual published classes, not just source files or development jars.
+tasks.register('verifySampleJars') {
+    dependsOn 'sampleJars', 'verifyHtmlClients'
+    def artifacts = fileTree('build/twilight-samples') { include '**/*.jar' }
+    inputs.files artifacts
+    doLast {
+        if (artifacts.files.size() != 4) throw new GradleException('Expected two server and two Fabric jars')
+        def forbidden = ['sendPluginMessage', 'registerIncomingPluginChannel', 'registerOutgoingPluginChannel',
+                         'org/bukkit/plugin/messaging/', 'net/fabricmc/fabric/api/client/networking/',
+                         'net/fabricmc/fabric/api/networking/', 'krskill:job_request', 'krskill:job_state',
+                         'krskill:skill_hud', 'krskill:target_hud', 'krskill:combat', 'krforge:hello', 'krforge:action']
+        artifacts.each { file ->
+            new java.util.zip.ZipFile(file).withCloseable { zip ->
+                def client = file.parentFile.name == 'mods'
+                String metadata = zip.getInputStream(zip.getEntry(client ? 'fabric.mod.json' : 'plugin.yml')).getText('UTF-8')
+                if (!metadata.contains(client ? 'twilightengine' : 'TwilightEngine')) throw new GradleException("Missing dependency: $file")
+                if (client) {
+                    def paths = file.name.startsWith('KrForge-') ? ['krforge/twilight/workshop'] :
+                            ['krskill/twilight/skills', 'krskill/twilight/targets', 'krskill/twilight/jobs',
+                             'krskill/twilight/auto', 'krskill/twilight/cursor']
+                    paths.each { path ->
+                        if (!zip.getEntry("assets/${path}.html")) throw new GradleException("Missing $path in $file")
+                    }
+                }
+                boolean usesEngine = false
+                zip.entries().each { entry ->
+                    if (!entry.name.endsWith('.class')) return
+                    if (entry.name.startsWith('dev/twilight/') || entry.name.startsWith('cn/kr/rogue/'))
+                        throw new GradleException("Unexpected embedded dependency: ${entry.name}")
+                    String contents = new String(zip.getInputStream(entry).bytes, 'ISO-8859-1')
+                    if (contents.contains(client ? 'dev/twilight/fabric/api/' : 'dev/twilight/bukkit/api/')) usesEngine = true
+                    if (forbidden.any { contents.contains(it) }) throw new GradleException("Private transport in ${entry.name}")
+                }
+                if (!usesEngine) throw new GradleException("No engine integration in $file")
+            }
+        }
+    }
+}
+
+def sampleUi = copySpec {
+    from 'pack'
+    from(project(':skillClient').file('src/main/resources')) { include 'assets/krskill/twilight/*.html' }
+    from(project(':forgeClient').file('src/main/resources')) { include 'assets/krforge/twilight/*.html' }
+}
+
+// Artists can rebuild the pack alone. pack.mcmeta must be at the root of this ZIP.
+tasks.register('sampleUiPack', Zip) {
+    dependsOn 'test'
+    archiveFileName = 'TwilightSamplesUI-0.5.0-mc1.21.1.zip'
+    destinationDirectory = file('../build/distributions')
+    with sampleUi
+}
+
+tasks.register('sampleDistribution', Zip) {
+    dependsOn 'verifySampleJars', 'sampleUiPack'
+    archiveFileName = 'TwilightSamples-0.5.0-mc1.21.1.zip'
+    destinationDirectory = file('../build/distributions')
+    from 'build/twilight-samples'
+    from 'README.md'
+    into('examples/TwilightSamplesUI') { with sampleUi }
+    from 'KrForge-1.3.5-hotfix/KrForge-1.3.5-hotfix/source/THIRD-PARTY-NOTICES.md'
+}

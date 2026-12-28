@@ -1,0 +1,31 @@
+# 合并片段参考，不要用本文件覆盖整个 strengthen.yml。插件首次升级会自动补入此段。
+
+# 按装备 Lore 包含的品质词匹配，忽略颜色。以下等级均指本次成功后的目标等级。
+# 普通强化石走此路线；强化卷轴、遗物强化和升阶石维持原规则。
+# 同时出现多个品质或没有品质时拒绝操作，不从 Lock / 名称猜测品质。
+# 路线覆盖对应普通强化石的 min-level / max-level，但不补写成功率、费用或 SX 倍率。
+# stones.<id>.success 的键仍然是强化前的等级；缺少键时拒绝且不扣材料。
+strengthening-routes:
+  enabled: true
+  lock-key: "强化系数"
+  material-names:
+    primary: ["强化石"]
+    mideum: ["纯净强化石"]
+    high: ["无暇强化石", "无瑕强化石"]
+    colorless: ["失色强化石"]
+  routes:
+    normal:
+      lore-contains: ["平凡", "奥术", "以太", "染噬"]
+      stages:
+        - {min-target: 1, max-target: 15, stone: primary}
+        - {min-target: 16, max-target: 30, stone: mideum}
+    unique:
+      lore-contains: ["独特"]
+      stages:
+        - {min-target: 1, max-target: 15, stone: mideum}
+        - {min-target: 16, max-target: 30, stone: high}
+    perfect:
+      lore-contains: ["极品"]
+      stages:
+        - {min-target: 1, max-target: 30, stone: colorless}
+

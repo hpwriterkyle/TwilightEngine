@@ -1,0 +1,17 @@
+skills:
+  guardian_bombardment:
+    display: '&6原地爆轰'
+    lore:
+      - '&7造成 250% 伤害。'
+      - '&7范围内持续造成 12 次 80% 伤害。'
+      - '&7为范围内玩家提供 50% 双抗。'
+      - '&7怒气消耗：100。'
+    mythic-skill: guardian_bombardment
+    level: 1
+    # damage: '(level*0.16+2.0)*%ap_技能伤害加成%'
+    mana-cost: 0
+    cast-time: 0
+    rage-cost: 100
+    cooldown: 0
+    # 可选：当前主手 lore 必须包含该文本才允许释放。
+    # main-hand-lore: '[守护武器]'

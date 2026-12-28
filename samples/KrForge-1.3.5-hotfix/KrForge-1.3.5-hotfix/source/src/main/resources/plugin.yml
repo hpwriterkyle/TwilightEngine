@@ -1,0 +1,21 @@
+name: KrForge
+version: '1.3.5-twilight'
+main: com.github.ginirohikocha.reforge.ChaReforge
+api-version: '1.21'
+depend: [SX-Item, TwilightEngine]
+softdepend: [Vault]
+commands:
+  krforge:
+    aliases: [forge]
+    description: 装备重铸、强化、锁词条和继承
+  ChaReforge:
+    aliases: [creforge]
+  krstrengthen:
+    aliases: [ks, strengthen, qianghua]
+permissions:
+  krforge.admin:
+    default: op
+  chareforge.admin:
+    default: op
+  krstrengthen.reset:
+    default: op

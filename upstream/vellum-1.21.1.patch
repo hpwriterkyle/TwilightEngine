@@ -1,0 +1,338 @@
+diff --git a/.gitattributes b/.gitattributes
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a15b178697237164c8afd03ff76bc2e5ca92a18
+--- /dev/null
++++ b/.gitattributes
+@@ -0,0 +1 @@
++rhino/patches/*.patch text eol=lf
+diff --git a/TWILIGHT.md b/TWILIGHT.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f683de938d8ff43b791f2292d3d6c2df2b452513
+--- /dev/null
++++ b/TWILIGHT.md
+@@ -0,0 +1,13 @@
++# Vellum • Twilight fork
++
++Base: MaxLeiter/vellum `2c2e99b3215d422815b282e78855449a92d652b9` (0.10.1, MIT). Separate Fabric mod, **not** bundled inside TwilightEngine. This branch keeps the 26.3 Stonecutter source dialect, with a slim build targeting Minecraft 1.21.1 on Java 21. It does not target NeoForge, preview or upstream publishing. The bundled Rhino archive pin, patches and license notices are unchanged.
++
++```sh
++./gradlew --configure-on-demand :fabric:1.21.1:remapJar
++```
++
++Changes: Gradle 9.6.0 + Loom 1.17.12, Fabric compiles common sources directly, LF-only Rhino patches for Windows, 1.21.1 resource pack format 34 (`+twilight.2`), `VellumHud.unregister` releases the overlay and retained data. The `vellum_twilight` provided ID distinguishes this fork from stock Vellum at loader dependency checks. Keep the `vellum` mod ID and install only one copy. Use the matching TwilightEngine build.
++
++`+twilight.3` adds the optional `McCanvas.SlotSink.localCoordinates()` contract (`vellum_local_slots`). Under a translated and scaled GUI pose it returns local 16px item positions before screen rounding. Existing sinks still get screen coordinates.
++
++Future 1.21.1 scene work starts in `common/versions/1.21.1/src/main/java/dev/vellum/mod/client/replaced/SceneContent.java` (its paint method is still empty) and `render/Scene.java` in the adjacent package. No claim of full structure drawing in this version.
+diff --git a/build-logic/build.gradle b/build-logic/build.gradle
+index 6295b181fa41664b78c4e3c22b893a518c4b3572..034b2d8828c187b8e9895cc8e6e66584fe3a9346 100644
+--- a/build-logic/build.gradle
++++ b/build-logic/build.gradle
+@@ -6,7 +6,4 @@ repositories {
+     gradlePluginPortal()
+ }
+ 
+-dependencies {
+-    // https://modmuss50.github.io/mod-publish-plugin/ (multiloader-publish)
+-    implementation 'me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:2.2.1'
+-}
++sourceSets.main.groovy.exclude 'multiloader-publish.gradle'
+diff --git a/build-logic/src/main/groovy/multiloader-loader.gradle b/build-logic/src/main/groovy/multiloader-loader.gradle
+index ba0aae93a74ebb6e432fe4f8c1b580cba160305a..1d08d3e883062da624c8bc4a8e43a0b95c1780d3 100644
+--- a/build-logic/src/main/groovy/multiloader-loader.gradle
++++ b/build-logic/src/main/groovy/multiloader-loader.gradle
+@@ -1,6 +1,5 @@
+ plugins {
+     id 'multiloader-common'
+-    id 'multiloader-publish'
+ }
+ 
+ configurations {
+@@ -32,12 +31,6 @@ configurations {
+ def common = ":common:${project.name}"
+ 
+ dependencies {
+-    compileOnly(project(common)) {
+-        def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+-        attributes {
+-            attribute(loaderAttribute, 'common')
+-        }
+-    }
+     commonJava(project(path: common, configuration: 'commonJava'))
+     commonResources(project(path: common, configuration: 'commonResources'))
+     // The engine is compiled once, by :engine. The loaders compile against it and copy its classes (processResources).
+diff --git a/common/build.gradle b/common/build.gradle
+index 8ad2664028146658ae1acd44884d673df00a40e4..58cba69278b18ffd29df5858ad95c9389375d526 100644
+--- a/common/build.gradle
++++ b/common/build.gradle
+@@ -1,20 +1,6 @@
+-plugins {
+-    id 'multiloader-common'
+-    id 'net.neoforged.moddev'
+-}
+-
+-neoForge {
+-    neoFormVersion = neo_form_version
+-    // The access transformer, with its Stonecutter comments resolved for this version.
+-    accessTransformers.from(stonecutter.process(parent.file('src/main/resources/META-INF/accesstransformer.cfg'),
+-            'build/stonecutter-processed/accesstransformer.cfg'))
+-}
+-
+-dependencies {
+-    implementation(project(':engine'))
+-    compileOnly(project(path: ':rhino', configuration: 'relocated'))
+-}
++plugins { id 'multiloader-common' }
+ 
++// The Twilight fork uses common as a source provider, not a second Minecraft build.
+ configurations {
+     commonJava {
+         canBeResolved = false
+@@ -37,11 +23,3 @@ artifacts {
+         commonResources(dir) { builtBy(sourceSets.main.resources.sourceDirectories) }
+     }
+ }
+-
+-// For versions other than the active one, Minecraft's artifacts read the access transformer from the resources
+-// Stonecutter generates.
+-if (!stonecutter.current.isActive) {
+-    tasks.named('createMinecraftArtifacts') {
+-        dependsOn(tasks.named('stonecutterGenerate'))
+-    }
+-}
+diff --git a/common/src/main/java/dev/vellum/mod/client/VellumHud.java b/common/src/main/java/dev/vellum/mod/client/VellumHud.java
+index d6ebb238c9af56e7e3a56df434337d640c005b30..52223ca94d29fd646d49435dc0823e5a4829953c 100644
+--- a/common/src/main/java/dev/vellum/mod/client/VellumHud.java
++++ b/common/src/main/java/dev/vellum/mod/client/VellumHud.java
+@@ -91,6 +91,16 @@ public final class VellumHud {
+         return overlay(id).show();
+     }
+ 
++    /**
++     * Discards a dynamic overlay, including the data retained by hide(). Remove it before firing onClose
++     * so a handler can immediately register a new page under the same id. Call outside overlay iteration
++     * on the render thread, e.g. from a networking callback.
++     */
++    public static void unregister(Identifier id) {
++        Overlay old = OVERLAYS.remove(id);
++        if (old != null) old.hide();
++    }
++
+     /** Hides the overlay and discards its document (its data is kept for the next {@link #show}). */
+     public static void hide(Identifier id) {
+         overlay(id).hide();
+diff --git a/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java b/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java
+index a1b5adc5e1360227c81cc5d4ed74e769b9239aa1..e9617e421716fd8a041ff06a58668718fa86192c 100644
+--- a/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java
++++ b/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java
+@@ -50,6 +50,9 @@ public final class McCanvas implements Canvas {
+     public interface SlotSink {
+         /** Slot {@code index}'s 16×16 item area goes at screen GUI position (x, y). */
+         void place(int index, int x, int y);
++
++        /** Opt into document coordinates, even under a scaled/translated container pose. */
++        default boolean localCoordinates() { return false; }
+     }
+ 
+     private final Minecraft mc;
+@@ -63,6 +66,7 @@ public final class McCanvas implements Canvas {
+     private boolean crisp;
+ 
+     private final Matrix3x2f m;
++    private final @Nullable Matrix3x2f slotOrigin;
+     private final Matrix3x2f scratch = new Matrix3x2f();
+     /** A copy of {@link #m} for render states, which keep it; made on demand after {@code m} changes. */
+     private @Nullable Matrix3x2f pose;
+@@ -98,6 +102,7 @@ public final class McCanvas implements Canvas {
+         // Clips start from what the GUI renderer can draw this frame (McGui.drawableArea).
+         this.clips = gui.drawableArea();
+         this.m = gui.begin();
++        this.slotOrigin = slots != null && slots.localCoordinates() ? new Matrix3x2f(m) : null;
+         this.shapes = VellumConfig.CLIENT_SHAPE_SHADER.get() && gui.shapesAvailable();
+     }
+ 
+@@ -345,6 +350,19 @@ public final class McCanvas implements Canvas {
+     public void placeSlot(int index, float x, float y, float width, float height) {
+         if (slots == null || clippedAway() || alpha < 0.5f) return;
+         float cx = x + width / 2, cy = y + height / 2;
++        if (slotOrigin != null) {
++            // Strip only the outer GUI pose. Keep CSS transforms, and round after conversion to
++            // menu coordinates: rounding in screen pixels first would shift small slots by a pixel.
++            Matrix3x2f p = slotOrigin;
++            if (p.m01() != 0 || p.m10() != 0 || p.m00() <= 0 || p.m11() <= 0) return;
++            float px = m.m00() * cx + m.m10() * cy + m.m20(), py = m.m01() * cx + m.m11() * cy + m.m21();
++            int left = Math.round((px - p.m20()) / p.m00() - 8), top = Math.round((py - p.m21()) / p.m11() - 8);
++            float x0 = left * p.m00() + p.m20(), y0 = top * p.m11() + p.m21();
++            if (x0 < clips.left() || y0 < clips.top() || x0 + 16 * p.m00() > clips.right()
++                    || y0 + 16 * p.m11() > clips.bottom()) return;
++            slots.place(index, left, top);
++            return;
++        }
+         int sx = Math.round(m.m00() * cx + m.m10() * cy + m.m20() - 8), sy = Math.round(m.m01() * cx + m.m11() * cy + m.m21() - 8);
+         boolean clipped = clips.depth() > 0; // the screen edge alone does not hide a slot
+         if (clipped && (sx < clips.left() || sy < clips.top() || sx + 16 > clips.right() || sy + 16 > clips.bottom())) return;
+diff --git a/common/src/main/resources/pack.mcmeta b/common/src/main/resources/pack.mcmeta
+index 52854ec453f63ac4097340c98ede80eab11c3693..fabf6e47ef30d8bdfb21c0fb23cba1ba93243ed3 100644
+--- a/common/src/main/resources/pack.mcmeta
++++ b/common/src/main/resources/pack.mcmeta
+@@ -1,6 +1,6 @@
+ {
+     "pack": {
+         "description": "${mod_name}",
+-        "pack_format": 8
++        "pack_format": 34
+     }
+ }
+\ No newline at end of file
+diff --git a/fabric/build.gradle b/fabric/build.gradle
+index ba9f55e61b2f95af7a17e0f5798253d1844a31cb..077dbbb398bf7d48cbdf75c8a00eb20805a5e343 100644
+--- a/fabric/build.gradle
++++ b/fabric/build.gradle
+@@ -64,4 +64,4 @@ loom {
+ }
+ 
+ // The mcgradleconventions loader attribute (multiloader-common.gradle) on Loom's configurations too.
+-loaderAttributeOn('includeInternal', 'modCompileClasspath')
++loaderAttributeOn('modCompileClasspath')
+diff --git a/fabric/src/main/resources/fabric.mod.json b/fabric/src/main/resources/fabric.mod.json
+index 0f9cfd365070d7bd953c02c9ac103106eeb64a90..d44f351270fa54e921b783d3f934b86c12171742 100644
+--- a/fabric/src/main/resources/fabric.mod.json
++++ b/fabric/src/main/resources/fabric.mod.json
+@@ -1,6 +1,7 @@
+ {
+     "schemaVersion": 1,
+     "id": "${mod_id}",
++    "provides": ["vellum_twilight", "vellum_local_slots"],
+     "version": "${version}",
+     "name": "${mod_name}",
+     "description": "${description}",
+diff --git a/gradle.properties b/gradle.properties
+index 3cc0966596b9df0faa836bb2abf4827d4d74f98f..98548dea8a412ad1dcd8923e279a187db7ddd8e6 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -3,16 +3,16 @@
+ # Per-Minecraft-version settings (Minecraft, Java, loader and API versions) are in stonecutter.properties.toml.
+ 
+ # Project
+-version=0.10.1
++version=0.10.1+twilight.3
+ group=dev.vellum
+ # The toolchain of the version-independent modules (engine, rhino, preview).
+-java_version=25
++java_version=21
+ # The pure-Java engine is compiled for this release so it also runs on 1.21.1 (Java 21) and in the standalone
+ # previewer.
+ engine_java_release=21
+ 
+ # Common
+-mod_name=Vellum
++mod_name=Vellum (Twilight)
+ mod_author=Max Leiter
+ mod_id=vellum
+ license=MIT
+@@ -42,3 +42,5 @@ org.gradle.daemon=false
+ org.gradle.caching=true
+ # The build scripts are Groovy; this silences Stonecutter's suggestion to move them to Kotlin.
+ dev.kikugie.stonecutter.hard_mode=true
++
++org.gradle.workers.max=4
+diff --git a/gradle/gradle-daemon-jvm.properties b/gradle/gradle-daemon-jvm.properties
+index 727fac4aa9ed185c8f029dead83414f89ce427cd..52234b5ce851365c994bdcb7189155de4822a490 100644
+--- a/gradle/gradle-daemon-jvm.properties
++++ b/gradle/gradle-daemon-jvm.properties
+@@ -1,12 +1 @@
+-#This file is generated by updateDaemonJvm
+-toolchainUrl.FREE_BSD.AARCH64=https\://api.foojay.io/disco/v3.0/ids/50d5fe9033e125599b2aa94dc590a27d/redirect
+-toolchainUrl.FREE_BSD.X86_64=https\://api.foojay.io/disco/v3.0/ids/b15e5055c5b0ea5fda57f6fdafe96572/redirect
+-toolchainUrl.LINUX.AARCH64=https\://api.foojay.io/disco/v3.0/ids/50d5fe9033e125599b2aa94dc590a27d/redirect
+-toolchainUrl.LINUX.X86_64=https\://api.foojay.io/disco/v3.0/ids/b15e5055c5b0ea5fda57f6fdafe96572/redirect
+-toolchainUrl.MAC_OS.AARCH64=https\://api.foojay.io/disco/v3.0/ids/9064f22734b42ac03e85df04b632e167/redirect
+-toolchainUrl.MAC_OS.X86_64=https\://api.foojay.io/disco/v3.0/ids/4d0277c49991306ac78048580fe34bcf/redirect
+-toolchainUrl.UNIX.AARCH64=https\://api.foojay.io/disco/v3.0/ids/50d5fe9033e125599b2aa94dc590a27d/redirect
+-toolchainUrl.UNIX.X86_64=https\://api.foojay.io/disco/v3.0/ids/b15e5055c5b0ea5fda57f6fdafe96572/redirect
+-toolchainUrl.WINDOWS.AARCH64=https\://api.foojay.io/disco/v3.0/ids/a9fa3b809e484a1e1ac4308a5dda661a/redirect
+-toolchainUrl.WINDOWS.X86_64=https\://api.foojay.io/disco/v3.0/ids/aa99913fa6d767d899ffc96082da01ca/redirect
+-toolchainVersion=25
++toolchainVersion=21
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index ad7845be3062ed90f3a53dd7dc4a279d74a239ef..8db2cef3677f380eae4c9726cfd98e9efe2216e4 100644
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,9 +1,8 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-9.7.1-bin.zip
+-networkTimeout=10000
+-retries=0
+-retryBackOffMs=500
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.6.0-bin.zip
++distributionSha256Sum=bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01
++networkTimeout=60000
+ validateDistributionUrl=true
+ zipStoreBase=GRADLE_USER_HOME
+ zipStorePath=wrapper/dists
+diff --git a/rhino/build.gradle b/rhino/build.gradle
+index dc367f22811133c76d0ab44c48bacea0353d8bf8..95ad1c33787a78391e1442079ff396335cbaf84f 100644
+--- a/rhino/build.gradle
++++ b/rhino/build.gradle
+@@ -78,7 +78,7 @@ tasks.register('fetchRhino') {
+         if (archiveFile.isFile() && sha256(archiveFile) == upstreamSha256) return
+         archiveFile.parentFile.mkdirs()
+         File partial = new File(archiveFile.path + '.part')
+-        String url = "https://github.com/mozilla/rhino/archive/${upstreamCommit}.zip"
++        String url = "https://codeload.github.com/mozilla/rhino/zip/${upstreamCommit}"
+         logger.lifecycle("Downloading $url")
+         new URI(url).toURL().openStream().withCloseable { Files.copy(it, partial.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+         String actual = sha256(partial)
+diff --git a/settings.gradle b/settings.gradle
+index 19df67f23b2e8824d9ef30944d70771dce4a96a7..858078e73c2f1b7d1134fe79c22fd4cf1c8ccd4b 100644
+--- a/settings.gradle
++++ b/settings.gradle
+@@ -28,26 +28,20 @@ pluginManagement {
+ }
+ 
+ plugins {
+-    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+     // https://maven.kikugie.dev/#/releases/dev/kikugie/stonecutter
+     id 'dev.kikugie.stonecutter' version '0.9.8'
+ }
+ 
+ rootProject.name = 'vellum'
+ includeBuild('build-logic')
+-// Version-independent: one build for every Minecraft version.
+-include('rhino')
+-include('engine')
+-include('preview')
++include('rhino', 'engine')
+ 
+-// common, neoforge and fabric build once per Minecraft version, from one source tree: the subprojects are
+-// :common:26.3, :neoforge:26.3, :fabric:26.3 and so on, in <branch>/versions/<version>/. Per-version settings are in
+-// stonecutter.properties.toml; the sources are written for vcsVersion, with Stonecutter comments for the others.
+-def minecraftVersions = ['26.3', '26.2', '1.21.1']
++// Keep 26.3 as the Stonecutter source dialect. Only build the 1.21.1 Fabric target.
++def minecraftVersions = ['26.3', '1.21.1']
+ stonecutter {
+     create(rootProject) {
+         vcsVersion = '26.3'
+-        for (String name in ['common', 'neoforge', 'fabric']) {
++        for (String name in ['common', 'fabric']) {
+             branch(name) {
+                 for (String v in minecraftVersions) version(v)
+             }
+diff --git a/stonecutter.gradle b/stonecutter.gradle
+index c7030202068b4a98a7a296aced6cf80ff478358e..3574ba26dd79a0691761c267407e874ff85c1570 100644
+--- a/stonecutter.gradle
++++ b/stonecutter.gradle
+@@ -5,10 +5,8 @@ plugins {
+     id 'dev.kikugie.stonecutter'
+     // https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml
+     // Loom for unobfuscated versions (26.x), and the remapping Loom for obfuscated ones (1.21.1).
+-    id 'net.fabricmc.fabric-loom' version '1.18.2' apply false
+-    id 'net.fabricmc.fabric-loom-remap' version '1.18.2' apply false
+-    // https://projects.neoforged.net/neoforged/moddevgradle
+-    id 'net.neoforged.moddev' version '2.0.147' apply false
++    id 'net.fabricmc.fabric-loom' version '1.17.12' apply false
++    id 'net.fabricmc.fabric-loom-remap' version '1.17.12' apply false
+ }
+ 
+ stonecutter.active '26.3'

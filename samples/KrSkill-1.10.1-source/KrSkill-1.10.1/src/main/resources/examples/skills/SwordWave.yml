@@ -1,0 +1,13 @@
+# 放入 plugins/KrSkill/Skills/SwordWave.yml；把 mythic-skill 改为实际已配置的 MM 剑气技能名。
+skills:
+  sword_wave:
+    display: '&b剑气'
+    mode: PASSIVE
+    material: DIAMOND_SWORD
+    lore:
+      - '&7Weapons 普攻成功释放时，额外触发剑气。'
+      - '&7触发冷却：&b0.5 秒'
+    mythic-skill: SwordWave
+    passive-trigger: Weapons
+    passive-chance: 1.0
+    passive-interval: 0.5

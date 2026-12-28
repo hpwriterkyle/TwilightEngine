@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "twilightprobe",
+  "version": "1.0.0",
+  "name": "TwilightEngine localhost integration probe",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.twilight.smoke.LoopbackProbe"] },
+  "depends": { "twilightengine": "*" }
+}

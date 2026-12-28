@@ -1,0 +1,16 @@
+# 每个最低等级最多四个技能。与默认 active.yml、ultimate.yml 分开。
+skills:
+  fireball:
+    display: '&6火球术'
+    gem-level: 1
+    sx-item: KrSkill_Fireball
+    mythic-skill: KrSkill_Fireball
+    level: 1
+    material: FIRE_CHARGE
+    cooldown: 3
+    mana-cost: 5
+    cast-time: 0
+    damage: '10 + level * 5'
+    skill-types: [spell, fire]
+    lore:
+      - '&7发射火球。'

@@ -1,0 +1,53 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.17.12' }
+version = '1.3.5-twilight'
+group = 'cn.krforge'
+base { archivesName = 'KrForge-Fabric' }
+repositories { mavenCentral() }
+dependencies {
+    modCompileOnly files(findProperty('twilightFabric') ?: '../../../../../fabric/build/libs/TwilightEngine-Fabric-0.5.0.jar')
+ minecraft 'com.mojang:minecraft:1.21.1'
+ mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+ modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+ modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.17+1.21.1'
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21); withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8'; options.release=21 }
+processResources { filesMatching('fabric.mod.json') { expand 'version': project.version } }
+
+sourceSets.main.java.srcDir '../shared'
+
+// Mixin reserves its package; entrypoints and ordinary classes must live outside it.
+tasks.register('verifyModPackaging') {
+ dependsOn tasks.named('remapJar')
+ doLast {
+  def artifact = tasks.named('remapJar').get().archiveFile.get().asFile
+  def archive = new java.util.zip.ZipFile(artifact)
+  try {
+   def parser = new groovy.json.JsonSlurper()
+   def metadata = parser.parse(archive.getInputStream(archive.getEntry('fabric.mod.json')))
+   if (archive.getEntry('assets/krforge/twilight/workshop.html') == null) throw new GradleException('Missing workshop template')
+   (metadata.mixins ?: []).each { configName ->
+    def config = parser.parse(archive.getInputStream(archive.getEntry(configName)))
+    def prefix = config['package'] + '.'
+    metadata.entrypoints.values().flatten().each { entrypoint ->
+     def className = entrypoint instanceof Map ? entrypoint.value : entrypoint
+     if (className.startsWith(prefix)) throw new GradleException("Entrypoint ${className} is inside reserved Mixin package ${prefix}")
+    }
+    def mixins = ((config.client ?: []) + (config.mixins ?: []) + (config.server ?: [])).collect { prefix + it }
+    mixins.each { className ->
+     if (archive.getEntry(className.replace('.', '/') + '.class') == null) throw new GradleException("Missing Mixin class ${className}")
+    }
+    def entries = archive.entries()
+    while (entries.hasMoreElements()) {
+     def entry = entries.nextElement()
+     def className = entry.name.replace('/', '.').replaceAll(/\.class$/, '')
+     if (entry.name.endsWith('.class') && className.startsWith(prefix) && !mixins.any { className == it || className.startsWith(it + '$') }) {
+      throw new GradleException("Ordinary class ${className} is inside reserved Mixin package ${prefix}")
+     }
+    }
+   }
+   println 'PASS Fabric Mixin package isolation and packaged class checks'
+  } finally { archive.close() }
+ }
+}
+tasks.named('check') { dependsOn tasks.named('verifyModPackaging') }

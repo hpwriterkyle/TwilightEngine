@@ -1,0 +1,414 @@
+# 强化规则、品质路线、成功率/费用、卷轴、幸运石及升阶石。
+# success 的键是强化前等级。全局语言文本在 config.yml 的 language.strengthen。
+
+settings:
+  title: "&0装备强化"
+  nbt-lock-key: "强化系数"
+  consume-lucky-on-fail: true
+  failure-keeps-level: true
+  regenerate-sx-item: true
+  preserve-nbt: true
+  preserve-nbt-exclude:
+    - "SX-Item"
+  keep-sx-only-random-lore: false
+
+economy:
+  default-cost: 50.0
+
+
+slots:
+  equipment: 11
+  stone: 13
+  lucky: 15
+  confirm: 22
+
+# 按装备 Lore 包含的品质词匹配，忽略颜色。以下等级均指本次成功后的目标等级。
+# 普通强化石走此路线；强化卷轴、遗物强化和升阶石维持原规则。
+# 没有品质时拒绝操作；多个品质标记允许共存，按最高优先级路线处理（极品>染噬>独特>以太>奥术>平凡）。不从名称猜测品质。
+# 路线覆盖对应普通强化石的 min-level / max-level，但不补写成功率、费用或 SX 倍率。
+# stones.<id>.success 的键仍然是强化前的等级；缺少键时拒绝且不扣材料。
+
+strengthening-routes:
+  enabled: true
+  lock-key: "强化系数"
+  material-names:
+    primary: ["强化石"]
+    mideum: ["纯净强化石"]
+    high: ["无暇强化石", "无瑕强化石"]
+    colorless: ["失色强化石"]
+  routes:
+    normal:
+      lore-contains: ["平凡", "奥术", "以太", "染噬"]
+      stages:
+        - {min-target: 1, max-target: 15, stone: primary}
+        - {min-target: 16, max-target: 30, stone: mideum}
+    unique:
+      lore-contains: ["独特"]
+      stages:
+        - {min-target: 1, max-target: 15, stone: mideum}
+        - {min-target: 16, max-target: 30, stone: high}
+    perfect:
+      lore-contains: ["极品"]
+      stages:
+        - {min-target: 1, max-target: 30, stone: colorless}
+
+
+stones:
+  # 新道具尚未提供成功率表，先保留为空，不自行设置概率或金币费用。
+  # 管理员填写 success.0 ~ success.29 后，对应等级才可操作。
+  colorless:
+    name: "&7失色强化石"
+    min-level: 0
+    max-level: 30
+    raise: 1
+    success: {}
+    cost: {}
+  relic:
+    name: "&d遗物强化石"
+    lock-key: "遗物强化倍率"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    success:
+      0: 100
+      1: 90
+      2: 80
+      3: 70
+      4: 60
+      5: 50
+      6: 40
+      7: 30
+      8: 20
+      9: 15
+      10: 10
+    cost: {}
+  relic_scroll_1:
+    name: "&d遗物强化卷轴"
+    lock-key: "遗物强化倍率"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    scroll: true
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  high:
+    name: "&b无瑕强化石"
+    min-level: 15
+    max-level: 20
+    raise: 1
+    success:
+      15: 5
+      16: 5
+      17: 5
+      18: 5
+      19: 5
+      20: 5
+    cost:
+      15: 50000
+      16: 60000
+      17: 70000
+      18: 80000
+      19: 90000
+      20: 100000
+  mideum:
+    name: "&c纯净强化石"
+    min-level: 10
+    max-level: 15
+    raise: 1
+    success:
+      10: 10
+      11: 9
+      12: 8
+      13: 7
+      14: 6
+      15: 5
+    cost:
+      10: 5000
+      11: 5500
+      12: 6500
+      13: 7500
+      14: 8000
+      15: 10000
+  primary:
+    name: "&d强化石"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    success:
+      0: 100
+      1: 90
+      2: 80
+      3: 70
+      4: 60
+      5: 50
+      6: 40
+      7: 30
+      8: 20
+      9: 15
+      10: 10
+    cost:
+      0: 50
+      1: 80
+      2: 100
+      3: 150
+      4: 200
+      5: 300
+      6: 500
+      7: 800
+      8: 1000
+      9: 2000
+      10: 5000
+  scroll_1:
+    name: "&a+1强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 1
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_2:
+    name: "&a+2强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 2
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_3:
+    name: "&a+3强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 3
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_4:
+    name: "&a+4强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 4
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_5:
+    name: "&a+5强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 5
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+  scroll_6:
+    name: "&a+6强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 6
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+  scroll_10:
+    name: "&a+10强化卷轴"
+    min-level: 0
+    max-level: 10
+    raise: 10
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+  scroll_15:
+    name: "&a+15强化卷轴"
+    min-level: 0
+    max-level: 15
+    raise: 15
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+  scroll_20:
+    name: "&a+20强化卷轴"
+    min-level: 0
+    max-level: 20
+    raise: 20
+    success:
+      0: 100
+      1: 100
+      2: 100
+      3: 100
+      4: 100
+      5: 100
+      6: 100
+      7: 100
+      8: 100
+      9: 100
+      10: 100
+    cost: {}
+
+
+lucky-stones:
+  dj:
+    name: "&c顶级幸运石"
+    bonus: 50
+  gj:
+    name: "&e高级幸运石"
+    bonus: 50
+  zj:
+    name: "&b中级幸运石"
+    bonus: 30
+  ciji:
+    name: "&a次级幸运石"
+    bonus: 20
+  normal:
+    name: "&f低级幸运石"
+    bonus: 10
+
+
+gui:
+  filler:
+    material: BLACK_STAINED_GLASS_PANE
+    data: 0
+    name: " "
+    lore:
+      - "&7左边放入装备 &e中间放入强化石 &a右边放入幸运石"
+  equipment-icon:
+    material: DIAMOND_CHESTPLATE
+    name: "&e放入装备"
+    lore:
+      - "&7装备必须含有 SX-Item Lock: 强化系数"
+  stone-icon:
+    material: EMERALD
+    name: "&a放入强化石"
+    lore:
+      - "&7强化石按显示名完全匹配"
+  lucky-icon:
+    material: NETHER_STAR
+    name: "&b放入幸运石"
+    lore:
+      - "&7可额外提升成功率"
+  confirm:
+    material: ANVIL
+    name: "&6开始强化"
+    lore:
+      - "&7点击消耗材料并强化装备"
+    preview-lore:
+      - "&7成功率: &a{chance}%"
+      - "&7需要强化石: &f{stone_amount}"
+      - "&7消耗金币: &6{cost}"
+
+
+
+# 从旧 upgrade-stones.yml 合并的升阶配置。
+upgrade-settings:
+  level-range-key: "等级区间"
+  use-count-prefix: "升阶石使用次数_"
+
+# type:
+#   ADD      普通升阶石，每次增加 amount，最多使用 max-uses 次
+#   SET      直升升阶石，直接设置为 target-level，不受普通升阶石次数限制
+#   SET_DOWN 可降阶定阶石，直接设置为 target-level，允许高等级装备降到目标等级
+#   HOLY_ADD 神圣升阶石，每次增加 amount，不受普通升阶石次数限制
+upgrade-stones:
+  level_1:
+    name: "&a一级升阶石"
+    type: ADD
+    amount: 1
+    max-uses: 10
+  level_2:
+    name: "&b二级升阶石"
+    type: ADD
+    amount: 1
+    max-uses: 20
+  direct_70:
+    name: "&d70级升阶石"
+    type: SET
+    target-level: 70
+  direct_150_down:
+    name: "&c150级定阶石"
+    type: SET_DOWN
+    target-level: 150
+  holy_5:
+    name: "&6神圣升阶石"
+    type: HOLY_ADD
+    amount: 5

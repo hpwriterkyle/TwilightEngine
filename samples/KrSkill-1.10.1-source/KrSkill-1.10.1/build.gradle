@@ -1,0 +1,28 @@
+plugins { id 'java' }
+version = '1.10.1-twilight'
+base.archivesName = 'KrSkill'
+repositories {
+    mavenCentral()
+    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/'; content { includeGroup 'org.spigotmc' } }
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+def downloads = System.getProperty('user.home') + '/Downloads/'
+def rogue = file(findProperty('krRogueJar') ?: downloads + 'KrRogue-2.3.0.jar')
+if (hasProperty('krRogueJar') && !rogue.isFile()) throw new GradleException("Missing KrRogue: $rogue")
+sourceSets { rogueContracts { java.srcDir '../../compat/krrogue' } }
+dependencies {
+    def api = 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
+    rogueContractsCompileOnly api
+    def hooks = rogue.isFile() ? files(rogue) : sourceSets.rogueContracts.output
+    def plugins = files(findProperty('twilightBukkit') ?: '../../../bukkit/build/libs/TwilightEngine-Bukkit-0.5.0.jar',
+                        findProperty('mythicJar') ?: downloads + 'MythicMobs-5.13.0.jar',
+                        findProperty('attributeJar') ?: downloads + 'AttributePlus-3.3.3.5.jar')
+    compileOnly api, plugins, hooks
+    testImplementation api, plugins, hooks
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation platform('org.junit:junit-bom:5.10.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+test { useJUnitPlatform(); jvmArgs '-XX:+EnableDynamicAgentLoading'; maxHeapSize = '1400m' }

@@ -1,0 +1,197 @@
+debug: false
+
+reforge-settings:
+  quality-key: "品质"
+  groups:
+    - "武器"
+    - "盔甲"
+    - "饰品"
+    - "副手"
+  max-prefix: 3
+  max-suffix: 3
+
+  # 适配统一 s_only 随机池写法：
+  # 模板中三条前缀都写 <s_only:武器_前缀>，三条后缀都写 <s_only:武器_后缀>。
+  # 插件会把同一个 key 的多条词缀按顺序锁定并回放，不再使用 前缀2/前缀3。
+  prefix-key-format: "{group}_前缀"
+  suffix-key-format: "{group}_后缀"
+  prefix-pool: "{group}_前缀"
+  suffix-pool: "{group}_后缀"
+
+  # 染噬额外词缀，对应模板里的 <s_only:武器_染噬后缀>。
+  corrupt-key: "{group}_染噬后缀"
+  corrupt-pool: "{group}_染噬后缀"
+
+  # 暗金开关，对应模板里的 <l:暗金判断>。
+  unique-key: "暗金判断"
+  unique-pool: "暗金判断"
+
+  # 品质基数，对应模板里的 <l:<l:品质>基数>。
+  base-key: "{quality}基数"
+  base-pool: "{quality}基数"
+
+  # 极品后缀，需要模板中预留 <l:极品后缀>。
+  mirror-key: "极品后缀"
+  mirror-pool: "极品后缀"
+
+reforge:
+  除金石:
+    name: "除金石"
+    action: "repair-item"
+  刷新石:
+    name: "刷新石"
+    action: "refresh-item"
+  极品筑基石:
+    name: "极品筑基石"
+    action: "reroll-foundation"
+    keys:
+      - "极品盔甲基底"
+      - "极品盔甲额外基底"
+    pools:
+      - "极品盔甲基底"
+      - "极品盔甲额外基底"
+  筑基石:
+    name: "筑基石"
+    action: "reroll-foundation"
+    keys:
+      - "盔甲基底"
+      - "盔甲额外基底"
+    pools:
+      - "盔甲基底"
+      - "盔甲额外基底"
+  奥术石:
+    name: "奥术石"
+    action: "quality-up"
+    target-quality: "奥术"
+    target-prefix: 1
+    target-suffix: 1
+    condition:
+      allowed-qualities: ["平凡"]
+      deny-corrupted: true
+  卡古兰的魔镜:
+    name: "卡古兰的魔镜"
+    action: "duplicate-item"
+  以太石:
+    name: "以太石"
+    action: "quality-up"
+    target-quality: "以太"
+    target-prefix: 2
+    target-suffix: 2
+    condition:
+      allowed-qualities: ["平凡", "奥术"]
+      deny-corrupted: true
+
+  点金石:
+    name: "点金石"
+    action: "augment-affix"
+    max-prefix: 3
+    max-suffix: 3
+    condition:
+      allowed-qualities: ["以太", "染噬", "极品"]
+      deny-corrupted: true
+
+  染噬石:
+    name: "染噬石"
+    action: "corrupt"
+    target-quality: "染噬"
+    target-prefix: 3
+    target-suffix: 3
+    condition:
+      denied-qualities: ["极品"]
+      deny-corrupted: true
+  神铸置换粉尘:
+    name: "神铸置换粉尘"
+    action: "reroll-god-forge"
+    pools:
+      长弓: "神铸长弓额外词条池"
+      长剑: "神铸长剑额外词条池"
+      法杖: "神铸法杖额外词条池"
+  净化石:
+    name: "净化石"
+    action: "purify"
+    purify-quality: "以太"
+    condition:
+      allowed-qualities: ["染噬"]
+  染噬余烬:
+    name: "染噬余烬"
+    action: "reroll-corrupt"
+    condition:
+      allowed-qualities: ["染噬"]
+  魔力余烬:
+    name: "魔力余烬"
+    action: "reroll-any-affix"
+
+  堕落余烬:
+    name: "堕落余烬"
+    action: "reroll-prefix"
+
+  崇高余烬:
+    name: "崇高余烬"
+    action: "reroll-suffix"
+
+  至高余烬I:
+    name: "至高余烬I"
+    action: "reroll-prefix-index"
+    index: 1
+
+  至高余烬II:
+    name: "至高余烬II"
+    action: "reroll-prefix-index"
+    index: 2
+
+  至高余烬III:
+    name: "至高余烬III"
+    action: "reroll-prefix-index"
+    index: 3
+
+  无上余烬I:
+    name: "无上余烬I"
+    action: "reroll-suffix-index"
+    index: 1
+
+  无上余烬II:
+    name: "无上余烬II"
+    action: "reroll-suffix-index"
+    index: 2
+
+  无上余烬III:
+    name: "无上余烬III"
+    action: "reroll-suffix-index"
+    index: 3
+
+  富豪石:
+    name: "富豪石"
+    action: "chance-unique"
+    chance: 0.002
+    value: "StatTrak*"
+
+  暗金余烬:
+    name: "暗金余烬"
+    action: "set-unique"
+    value: "StatTrak*"
+
+  暗金卷轴:
+    name: "暗金卷轴"
+    action: "reroll-unique"
+    unique-key: "暗金{group}属性"
+    unique-pool: "暗金{group}属性"
+
+  崇高石:
+    name: "崇高石"
+    action: "reroll-base"
+  神铸神圣余烬:
+    name: "神铸神圣余烬"
+    action: "reroll-random-group"
+    key: "神铸完整度"
+    pool: "神铸完整度"
+  神圣石:
+    name: "神圣石"
+    action: "reroll-random-group"
+    key: "固定词条roll值"
+    pool: "固定词条roll值"
+    condition:
+      allowed-qualities: ["极品", "神铸"]
+  暗金修复石:
+    name: "暗金修复石"
+    action: "repair-unique"
+    value: "StatTrak*" 

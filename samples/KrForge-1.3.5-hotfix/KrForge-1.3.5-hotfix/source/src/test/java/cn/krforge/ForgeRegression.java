@@ -1,0 +1,85 @@
+package cn.krforge;
+import cn.krstrengthen.service.LockedExpressionHandler;
+import com.github.ginirohikocha.reforge.manager.ReforgeManager;
+import cn.krstrengthen.config.PluginConfig;
+import github.saukiya.sxitem.data.expression.ExpressionManager;
+import github.saukiya.sxitem.data.random.INode;
+import github.saukiya.sxitem.data.random.nodes.SingletonNode;
+import org.bukkit.configuration.file.YamlConfiguration;
+import java.io.File;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+public final class ForgeRegression {
+ private static int checks;
+ private static void check(boolean v,String message){checks++;if(!v)throw new AssertionError(message);}
+ public static void main(String[] args)throws Exception{
+  check(ForgeRules.slots("A\u001fB\u001fC").size()==3,"multi-slot delimiters");
+  check(ForgeRules.slots("").isEmpty(),"empty slots");
+  check(ForgeRules.canInherit("武器","武器",10,3),"same group higher coefficient");
+  check(!ForgeRules.canInherit("武器","盔甲",10,3),"cross group blocked");
+  check(!ForgeRules.canInherit(null,null,10,3),"unknown group blocked");
+  check(!ForgeRules.canInherit("武器","武器",3,3),"equal coefficient blocked");
+  check(!ForgeRules.canInherit("武器","武器",3,10),"downgrade blocked");
+  var corruptRule=YamlConfiguration.loadConfiguration(new java.io.StringReader("condition:\n  allowed-qualities: [染噬]\n"));
+  var mixedCorrupt=new LinkedHashMap<String,String>();mixedCorrupt.put("品质","以太");mixedCorrupt.put("PoE2_武器_染噬后缀","<s:武器_技能伤害>");
+  check(!ReforgeManager.conditionAllows(corruptRule,mixedCorrupt),"dormant corruption lock does not override Ether quality");
+  var etherOnly=new LinkedHashMap<String,String>();etherOnly.put("品质","以太");
+  check(!ReforgeManager.conditionAllows(corruptRule,etherOnly),"corruption ember still rejects pure Ether item");
+  check(ForgeRules.unlocked(4,Set.of(0,2)).equals(List.of(1,3)),"locks skipped");
+  check(ForgeRules.unlocked(2,Set.of(0,1)).isEmpty(),"no eligible slot");
+  check(ForgeRules.diff(List.of("A","B"),List.of("A","C")).equals(List.of("§c− B","§a+ C")),"comparison identifies changed slot");
+  var preview=new PreviewGuard<>("original","material-after-paid-roll","target");
+  check(preview.matches("original","material-after-paid-roll","target"),"unchanged candidate can commit");
+  check(!preview.matches("replacement","material-after-paid-roll","target"),"stale equipment blocks candidate commit");
+  check(!preview.matches("original","changed-material","target"),"stale material blocks candidate commit");
+  check(!preview.matches("original","material-after-paid-roll","replacement"),"changed inheritance target blocks commit");
+  var snapshot=ForgeConfiguration.compose(ForgeConfiguration.bundled(name->ForgeRegression.class.getClassLoader().getResourceAsStream(name)));var conf=snapshot.runtime();
+  check(conf.getConfigurationSection("reforge").getKeys(false).size()>=25,"legacy reforge actions retained");
+  var config=PluginConfig.load(conf,snapshot.upgrade());
+  check(!config.stones().isEmpty()&&!config.upgradeStones().isEmpty(),"strength and upgrade configuration parsed");
+  AtomicInteger rng=new AtomicInteger(100);
+  ExpressionManager.register((key,h)->String.valueOf(rng.incrementAndGet()),"d","i");
+  ExpressionManager.register((key,h)->h.getLockMap().getOrDefault(key,""),"l");
+  ExpressionManager.register((key,h)->h.randomOnly(key),"s_only");
+  Map<String,String> locks=new LinkedHashMap<>();locks.put("pool","A <d:1_9>\u001fB <d:1_9>");
+  var handler=new LockedExpressionHandler(null,Map.of(),locks);
+  var original=handler.replace(List.of("<s_only:pool>","<s_only:pool>"));
+  var replay=new LockedExpressionHandler(null,Map.of(),new LinkedHashMap<>(locks)).replace(List.of("<s_only:pool>","<s_only:pool>"));
+  check(original.equals(replay),"numeric values replay identically");
+  check(!original.get(0).split(" ")[1].equals(original.get(1).split(" ")[1]),"different slots have independent numeric rolls");
+  var changed=new LinkedHashMap<>(locks);changed.put("pool","C <i:1_8>\u001fB <d:1_9>");
+  var after=new LockedExpressionHandler(null,Map.of(),changed).replace(List.of("<s_only:pool>","<s_only:pool>"));
+  check(original.get(1).equals(after.get(1)),"changing first slot does not alter protected second slot");
+  var rerolled=new LinkedHashMap<>(locks);LockedExpressionHandler.forgetSlot(rerolled,"pool",0);
+  var rerollDisplay=new LockedExpressionHandler(null,Map.of(),rerolled).replace(List.of("<s_only:pool>","<s_only:pool>"));
+  check(!rerollDisplay.get(0).equals(original.get(0)),"reroll refreshes target numeric value even when revisiting a type");
+  check(rerollDisplay.get(1).equals(original.get(1)),"target trace reset keeps other slots unchanged");
+  var corrupt=new LinkedHashMap<String,String>();corrupt.put("pool","only-one");boolean rejected=false;try{new LockedExpressionHandler(null,Map.of(),corrupt,false).replace(List.of("<s_only:pool>","<s_only:pool>"));}catch(IllegalStateException expected){rejected=true;}check(rejected,"strict incomplete replay fails closed");
+  var expandable=new LinkedHashMap<String,String>();expandable.put("pool","only-one");
+  var expanded=new LockedExpressionHandler(null,Map.of("pool",new SingletonNode("generated")),expandable,true).replace(List.of("<s_only:pool>","<s_only:pool>"));
+  check(expanded.size()==2&&!expandable.get("pool").equals("only-one"),"quality upgrade expands a missing s_only slot and persists it");
+  var cyclic=new HashMap<String,String>();cyclic.put("cycle","<l:cycle>");boolean cycle=false;try{new LockedExpressionHandler(null,Map.of(),cyclic).replace("<l:cycle>");}catch(IllegalStateException expected){cycle=true;}check(cycle,"recursive corrupt templates rejected");
+  var template=List.of("<b:<l:品质>:奥术:以太:染噬><s_only:武器_前缀>","<b:<l:品质>:以太:染噬><s_only:武器_前缀>","<b:<l:品质>:染噬><s_only:武器_前缀>");
+  check(AffixVisibility.slots(template,Map.of("品质","平凡")).visible().isEmpty(),"plain quality does not expose dormant affix locks");
+  check(AffixVisibility.slots(template,Map.of("品质","奥术")).visible().equals(Set.of("武器_前缀#0")),"arcane quality only displays active slot");
+  check(AffixVisibility.slots(template,Map.of("品质","以太")).visible().equals(Set.of("武器_前缀#0","武器_前缀#1")),"ether quality excludes corrupted third slot");
+  check(AffixVisibility.slots(template,Map.of("品质","染噬")).visible().size()==3,"corrupted quality exposes three active slots");
+  check(AffixVisibility.slots(template,Map.of()).visible().isEmpty(),"missing quality fails closed");
+  var duplicateLore=new ArrayList<>(List.of("攻击力+10"));
+  check(AffixVisibility.consumeLore(duplicateLore,"§7攻击力: &f+10")==false,"different lore contents are not matched by guessing");
+  check(AffixVisibility.consumeLore(duplicateLore,"§7攻击力 &f+10"),"formatting and spacing normalize for display");
+  check(!AffixVisibility.consumeLore(duplicateLore,"攻击力+10"),"one real line cannot expose two locked entries");
+  var multiline=new ArrayList<>(List.of("生命+5","护甲+2"));
+  check(AffixVisibility.consumeLore(multiline,"生命+5\n护甲+2")&&multiline.isEmpty(),"multiline affixes match actual lore as a complete block");
+  var absent=new ArrayList<>(List.of("攻击力+10"));
+  check(!AffixVisibility.consumeLore(absent,"生命+5")&&absent.size()==1,"missing lore cannot become a visible affix");
+  ExpressionManager.register(new github.saukiya.sxitem.data.expression.impl.BooleanExpression(),"b");
+  var gatedLocks=new LinkedHashMap<String,String>();gatedLocks.put("品质","平凡");gatedLocks.put("武器_前缀","攻击力+10");
+  check(new LockedExpressionHandler(null,Map.of(),gatedLocks).replace(List.of(template.get(0))).isEmpty(),"SX-Item boolean gate removes lore for disallowed quality");
+  gatedLocks.put("品质","奥术");
+  check(new LockedExpressionHandler(null,Map.of(),gatedLocks).replace(List.of(template.get(0))).equals(List.of("攻击力+10")),"SX-Item boolean gate keeps allowed quality");
+  for(int[] viewport:new int[][]{{320,240},{427,240},{640,360},{854,480},{1920,1080}}){var ui=cn.krforge.ui.ForgeLayout.fit(viewport[0],viewport[1]);check(ui.width()*ui.scale()<=viewport[0]-11&&ui.height()*ui.scale()<=viewport[1]-11,"layout fits viewport "+Arrays.toString(viewport));check(ui.actionY()>67+43+22&&ui.inventoryY()>ui.actionY()+39,"input slots and action buttons do not overlap "+Arrays.toString(viewport));}
+  System.out.println("PASS "+checks+" checks");
+ }
+}
+
