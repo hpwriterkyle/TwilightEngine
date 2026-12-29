@@ -26,11 +26,9 @@ class TemplatesTest implements Host {
         return Map.of("slot",item, "item",item);
     }
     private void load(String name, String json, int width, int height) throws IOException {
-        String ns = name.equals("workshop") ? "krforge" : "krskill";
-        String path = "twilight/" + name + ".html";
-        try (var stream = getClass().getResourceAsStream("/assets/" + ns + "/" + path)) {
+        try (var stream = getClass().getResourceAsStream("/ui/" + name + ".html")) {
             assertNotNull(stream);
-            doc = Document.parse(this, ns + ":" + path, new String(stream.readAllBytes(), StandardCharsets.UTF_8),
+            doc = Document.parse(this, "", new String(stream.readAllBytes(), StandardCharsets.UTF_8),
                     json, new Viewport(width,height,2));
         }
         doc.frame(0);

@@ -14,7 +14,7 @@ import java.lang.Math;
 
 /** Health bars anchored to interpolated world positions, shrinking with camera distance. */
 final class TargetHud {
-    private static final HtmlSurface bars = new HtmlSurface("krskill:twilight/targets.html", "targets");
+    private static final HtmlSurface bars = HtmlSurface.server("krskill", "targets");
     private static final int ROW_HEIGHT = 20;
     private static final int SIDE_WIDTH = 148;
     private static final int BAR_WIDTH = 144;

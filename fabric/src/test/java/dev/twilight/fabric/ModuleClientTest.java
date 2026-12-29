@@ -32,4 +32,36 @@ class ModuleClientTest {
         ModuleClient.receive(new Frame(ATTACH, 3, "market", version)); assertTrue(ui.active());
         ModuleClient.disconnect(); assertFalse(ui.active());
     }
+
+    @Test void serverTemplatesAreConnectionScopedAndOnlyCompleteBundlesBecomeActive() {
+        List<Frame> sent = new ArrayList<>();
+        var endpoint = ClientModules.registerHtml("books", 2, Map.of(), () -> {}, Set.of("cover", "body"));
+        var version = new JsonObject(); version.addProperty("version", 2);
+        var attach = new Frame(ATTACH, 45, "books", version);
+        try {
+            ModuleClient.connect(sent::add);
+            assertFalse(sent.getFirst().data().has("books"));
+            ModuleClient.receive(attach); assertFalse(endpoint.active());
+            ModuleClient.disconnect(); sent.clear();
+            ModuleClient.connect(sent::add, 40000);
+            assertTrue(sent.getFirst().data().has("books"));
+            ModuleClient.receive(attach);
+            var bundle = new JsonObject(); bundle.addProperty("cover", "front");
+            ModuleClient.receive(new Frame(STATE,45,"twilight.html",bundle));
+            assertFalse(endpoint.active());
+            bundle.addProperty("body", "字".repeat(12000));
+            Snapshots.publish(45,"twilight.html",bundle,1,bytes -> ModuleClient.receive(Frame.decode(bytes)));
+            assertTrue(endpoint.active()); assertEquals("twilight.ready", sent.getLast().key());
+            assertEquals("字".repeat(12000), ModuleClient.template("books", "body"));
+            bundle.addProperty("body", "next");
+            ModuleClient.receive(new Frame(STATE,45,"twilight.html",bundle));
+            assertEquals("next", ModuleClient.template("books", "body"));
+            bundle.remove("body");
+            ModuleClient.receive(new Frame(STATE,45,"twilight.html",bundle));
+            assertEquals("next", ModuleClient.template("books", "body"));
+            assertEquals(2, sent.size());
+        } finally { ModuleClient.disconnect(); }
+        assertNull(ModuleClient.template("books", "body"));
+        assertFalse(endpoint.active());
+    }
 }

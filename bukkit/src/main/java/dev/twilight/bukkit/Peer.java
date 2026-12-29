@@ -58,7 +58,7 @@ final class Peer {
         catch (IllegalArgumentException malformed) { return; }
         if (frame.type() == Type.READY) { ready = true; return; }
         if (frame.type() == Type.DISABLE) { disconnect(); return; }
-        if (ready && frame.type() == Type.HTML_CAPABLE) { htmlCapable = true; return; }
+        if (ready && frame.type() == Type.HTML_CAPABLE) { htmlCapable = true; if (modules != null) modules.allowHtml(); return; }
         if (ready && modules != null && (frame.type() == Type.MODULES || frame.type() == Type.EVENT)) {
             modules.receive(frame);
             return;

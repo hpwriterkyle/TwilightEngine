@@ -14,7 +14,7 @@ import net.minecraft.util.Formatting;
 
 /** The document owns every control. Vanilla retains the real container, carried stack and inventory protocol. */
 public final class ForgeScreen extends GenericContainerScreen {
-    private final HtmlSurface workshop = new HtmlSurface("krforge:twilight/workshop.html", "workshop");
+    private final HtmlSurface workshop = HtmlSurface.server("krforge", "workshop");
     private double uiScale;
     private int page, pages;
     private String selected = "", session = "";

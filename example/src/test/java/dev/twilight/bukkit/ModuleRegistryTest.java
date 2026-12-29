@@ -68,4 +68,44 @@ class ModuleRegistryTest {
         peer.receive(Frame.control(DISABLE, 0).encode());
         assertFalse(shop.ready(player)); assertEquals("reset", events.getLast());
     }
+
+    @Test void serverHtmlWaitsForConsentAndAckAndReloadsAtomically(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        when(owner.getDataFolder()).thenReturn(dir.toFile());
+        var file = java.nio.file.Files.createDirectories(dir.resolve("ui")).resolve("store.html");
+        java.nio.file.Files.writeString(file, "<main id=store>v1</main>");
+        var module = registry.registerHtml(owner, "shop", 1, Map.of("buy", (p,d) -> events.add("buy")),
+                p -> events.add("ready"), p -> events.add("reset"), Set.of("store"));
+        consent(); assertTrue(sent.isEmpty());
+        peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
+        assertEquals(ATTACH, sent.getFirst().type());
+        long id = sent.getFirst().session();
+        assertEquals("twilight.html", sent.getLast().key());
+        assertFalse(module.ready(player));
+        input(id, "buy"); assertTrue(events.isEmpty());
+        input(id, "twilight.ready"); input(id, "buy");
+        assertTrue(module.ready(player)); assertEquals(List.of("ready", "buy"), events);
+        sent.clear(); registry.reloadHtml(); assertTrue(sent.isEmpty());
+        java.nio.file.Files.writeString(file, "<main id=oops></main>");
+        assertThrows(IllegalArgumentException.class, registry::reloadHtml);
+        assertTrue(sent.isEmpty()); assertTrue(module.ready(player));
+        java.nio.file.Files.writeString(file, "<main id=store>v2</main>");
+        registry.reloadHtml(); assertEquals(1, sent.size());
+        assertEquals("<main id=store>v2</main>", sent.getFirst().data().get("store").getAsString());
+        peer.disconnect(); assertFalse(module.ready(player)); assertEquals("reset", events.getLast());
+    }
+
+    @Test void brokenInitialTemplateCanRecoverWithoutRestart(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        when(owner.getDataFolder()).thenReturn(dir.toFile());
+        when(owner.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        var file = java.nio.file.Files.createDirectories(dir.resolve("ui")).resolve("store.html");
+        java.nio.file.Files.writeString(file, "<div id=store></div><div id=store></div>");
+        var module = registry.registerHtml(owner, "shop", 1, Map.of(), p -> {}, p -> {}, Set.of("store"));
+        consent(); peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
+        assertTrue(sent.isEmpty()); assertFalse(module.ready(player));
+        java.nio.file.Files.writeString(file, "<main id=store>fixed</main>");
+        registry.reloadHtml();
+        assertEquals(ATTACH, sent.getFirst().type());
+        input(sent.getFirst().session(), "twilight.ready");
+        assertTrue(module.ready(player));
+    }
 }

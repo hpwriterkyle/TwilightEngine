@@ -25,7 +25,7 @@ tasks.register('verifyModPackaging') {
   try {
    def parser = new groovy.json.JsonSlurper()
    def metadata = parser.parse(archive.getInputStream(archive.getEntry('fabric.mod.json')))
-   if (archive.getEntry('assets/krforge/twilight/workshop.html') == null) throw new GradleException('Missing workshop template')
+   if (archive.getEntry('assets/krforge/twilight/workshop.html') != null) throw new GradleException('Workshop HTML belongs on the server')
    (metadata.mixins ?: []).each { configName ->
     def config = parser.parse(archive.getInputStream(archive.getEntry(configName)))
     def prefix = config['package'] + '.'

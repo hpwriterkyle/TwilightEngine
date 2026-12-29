@@ -4,13 +4,19 @@
 
 [安装与体验](INSTALL.md) · [旧版 v0.5.0 构建产物（不含 HTML 同步）](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightEngine-0.5.0-mc1.21.1.zip) · [早期可行性评估](docs/feasibility.md)
 
+## 用一个 HTML 做菜单
+
+用当前源码构建并安装双端，在可信服务器执行 `/twui on`、`/twpage open welcome`。独立页面放 `plugins/TwilightEngine/pages/`，在 HTML 内直接声明物品、权限、动作和刷新，不必另建菜单 YAML。给 TrMenu 换肤则将同名 HTML 放到 `plugins/TwilightEngine/menus/trmenu/`，使用原有 TrMenu 命令打开。该桥接为实验功能，未做真实联机验收。服务端文件改完用 `/twpage reload`。
+
+[HTML 制作手册](docs/HTML.md) · [欢迎页](bukkit/src/main/resources/pages/welcome.html) · [TrMenu 示例](bukkit/src/main/resources/menus/trmenu/example.html.disabled) · [项目内制作 Skill](.agents/skills/twilight-html-ui/SKILL.md)（例如：`$twilight-html-ui 为现有 server_main 菜单制作 HTML 覆盖`）
+
 ## KrForge / KrSkill 扩展
 
 两个业务插件及其 Fabric 界面通过引擎的[模块 API](docs/MODULES.md) 共用 `twilight:ui`，不再各自维护通道、心跳、分片或聊天命令转发。引擎不依赖这两个插件；普通 HTML 页面继续使用 `TwilightUi`。两个扩展可以同时运行，不占用远程 HTML HUD 槽位。
 
-0.5 将两个扩展的界面全部迁到 HTML，沿用各自原来的界面。KrForge 的深色工坊包括词条对比、锁定、翻页和[继承目标](docs/screenshots/inherit.png)；KrSkill 的棕金色面板包括[镶嵌](docs/screenshots/sockets.png)、兑换、[刻印](docs/screenshots/inscriptions.png)、技能介绍、普攻替换和确认弹窗。自动攻击菜单、技能栏、[目标血条](docs/screenshots/targets.png)及附着提示也使用 HTML。Minecraft 仍负责真实物品、容器操作和世界投影。样例包的 `examples/TwilightSamplesUI` 可直接作为资源包编辑，用 F3+T 重载。
+0.5 将两个扩展的界面全部迁到 HTML，沿用各自原来的界面。KrForge 的深色工坊包括词条对比、锁定、翻页和[继承目标](docs/screenshots/inherit.png)；KrSkill 的棕金色面板包括[镶嵌](docs/screenshots/sockets.png)、兑换、[刻印](docs/screenshots/inscriptions.png)、技能介绍、普攻替换和确认弹窗。自动攻击菜单、技能栏、[目标血条](docs/screenshots/targets.png)及附着提示也使用 HTML。Minecraft 仍负责真实物品、容器操作和世界投影。**六份模板均改由 Bukkit 提供**：直接编辑 `plugins/KrForge/ui/` 和 `plugins/KrSkill/ui/`，执行 `/twpage reload`。Fabric 扩展不再打包这些 HTML。
 
-[安装、依赖与构建](samples/README.md) · [样例包](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightSamples-0.5.0-mc1.21.1.zip) · [可编辑 HTML 资源包](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightSamplesUI-0.5.0-mc1.21.1.zip) · [工坊](docs/screenshots/workshop.png) · [强化切页](docs/screenshots/strengthen.png) · [职业与技能](docs/screenshots/skills.png)
+[安装、依赖与构建](samples/README.md) · [模块接口](docs/MODULES.md) · [工坊](docs/screenshots/workshop.png) · [强化切页](docs/screenshots/strengthen.png) · [职业与技能](docs/screenshots/skills.png)
 
 ## 验证路线
 
@@ -81,7 +87,7 @@ TwilightUi.Session session = ui.openHtml(this, player, TwilightUi.Layer.SCREEN,
 
 - HTML 无权任意调用插件方法或执行控制台指令。服务端只分发当前玩家、当前会话、已注册的动作；`args` 仍不可信。余额、价格、库存、资格均须由业务插件重新查询，写操作还应自行去重。不要使用玩家输入拼接 HTML。
 - 协议 v1：一条 plugin message = 一份 UTF-8 JSON，无额外字符串前缀。单包上限 24 KiB，JSON 从根对象计最大深度 12；服务端每连接每秒窗口最多处理 32 条消息（撤销授权除外）。HTML 传输需额外的 `HTML_CAPABLE` 能力声明，业务数据和动作仍须放入单包。若有其他 Screen 打开或资源页不存在，拒绝打开并通知服务端。客户端无 Mod 或未同意时 `ready()` 为 false。仅在信任的服务器执行 `/twui on`，这会允许缓存 HTML 并运行其 Vellum 页面脚本。
-- 引擎默认只提供五个原版 HUD 组件的独立覆写；容器接管需要客户端扩展主动绑定，不全局替换玩家背包。尚不提供通用物品交易、完整建筑 `<scene>` 绘制或任意浏览器 API。
+- 引擎支持五个原版 HUD 组件独立覆写，以及按模板选择性覆盖 TrMenu 箱型菜单。其他容器接管需客户端扩展主动绑定，不全局替换玩家背包。尚不提供通用物品交易、完整建筑 `<scene>` 绘制或任意浏览器 API。
 
 ## 构建与分叉维护
 

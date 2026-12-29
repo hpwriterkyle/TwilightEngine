@@ -36,7 +36,7 @@ public final class JobUiService implements Listener {
     public JobUiService(KrSkillPlugin plugin) { this(plugin, System::currentTimeMillis); }
     JobUiService(KrSkillPlugin plugin, java.util.function.LongSupplier clock) { this.plugin = plugin; this.clock = clock; }
     public TwilightModules.Endpoint register(TwilightModules modules) {
-        return modules.register(plugin, "krskill", 1, Map.of(
+        return modules.registerHtml(plugin, "krskill", 2, Map.of(
                 "job", this::handle,
                 "press", (player, args) -> {
                     if (args.has("trigger") && args.get("trigger").isJsonPrimitive())
@@ -46,7 +46,8 @@ public final class JobUiService implements Listener {
                     if (plugin.combat() == null || !args.has("direction") || !args.get("direction").isJsonPrimitive()) return;
                     String direction = args.get("direction").getAsString();
                     if (Set.of("forward", "back", "left", "right").contains(direction)) plugin.combat().roll(player, direction);
-                }), player -> {}, player -> sessions.remove(player.getUniqueId()));
+                }), player -> {}, player -> sessions.remove(player.getUniqueId()),
+                Set.of("auto", "cursor", "jobs", "skills", "targets"));
     }
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);

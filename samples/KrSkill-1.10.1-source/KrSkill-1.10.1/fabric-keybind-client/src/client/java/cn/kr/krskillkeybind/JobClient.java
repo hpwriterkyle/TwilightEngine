@@ -17,12 +17,13 @@ public final class JobClient {
     public static void initialize() {
         SkillHud.initialize();
         openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.krskillkeybind.jobs", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.krskillkeybind"));
-        skills = ClientModules.register("krskill", 1, Map.of(
+        skills = ClientModules.registerHtml("krskill", 2, Map.of(
                 "jobs", JobClient::display,
                 "auto", AutoAttackScreen::display,
                 "skills", SkillHud::update,
                 "targets", TargetHud::update,
-                "combat", CombatClient::update), JobClient::reset);
+                "combat", CombatClient::update), JobClient::reset,
+                java.util.Set.of("auto", "cursor", "jobs", "skills", "targets"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openKey.wasPressed()) {
                 if (active() && client.player != null && client.currentScreen == null) {

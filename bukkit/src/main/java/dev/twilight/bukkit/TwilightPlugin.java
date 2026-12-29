@@ -2,6 +2,8 @@ package dev.twilight.bukkit;
 
 import com.google.gson.JsonObject;
 import dev.twilight.bukkit.api.TwilightUi;
+import dev.twilight.bukkit.api.TwilightPages;
+import dev.twilight.bukkit.pages.PageRuntime;
 import dev.twilight.bukkit.api.TwilightModules;
 import dev.twilight.protocol.Frame;
 import org.bukkit.Bukkit;
@@ -34,6 +36,9 @@ public final class TwilightPlugin extends JavaPlugin implements Listener, Twilig
         server.getServicesManager().register(TwilightUi.class, this, this, ServicePriority.Normal);
         modules = new ModuleRegistry();
         server.getServicesManager().register(TwilightModules.class, modules, this, ServicePriority.Normal);
+        var pages = new PageRuntime(this, this, modules, modules::reloadHtml);
+        pages.enable();
+        server.getServicesManager().register(TwilightPages.class, pages, this, ServicePriority.Normal);
         server.getScheduler().runTaskTimer(this, () -> connections.values().forEach(Peer::expireHtml), 20, 20);
         server.getOnlinePlayers().forEach(this::hello);
     }

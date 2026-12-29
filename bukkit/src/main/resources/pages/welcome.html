@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head>
+  <tw-page id="welcome" command="twwelcome" refresh="20"></tw-page>
+  <style>
+    body { margin:0; height:100vh; display:flex; align-items:center; justify-content:center; color:#f2ead9; }
+    main { width:234px; background:#132130fa; border:1px solid #476478; border-top:2px solid #e2b361; padding:14px; }
+    .line { display:flex; align-items:center; gap:8px; }
+    .label { color:#91cfc6; font-size:9px; }
+    .name { font-size:14px; font-weight:bold; margin:5px 0; }
+    .stats { background:#1e3346; padding:8px; margin:10px 0; }
+    button { flex:1; background:#274157; border:1px solid #476478; color:#f2ead9; height:22px; }
+    button:hover { border-color:#e2b361; background:#345670; }
+  </style>
+</head><body>
+  <main id="welcome">
+    <div class="line">
+      <mc-item id="minecraft:compass" size="28" tooltip></mc-item>
+      <div><div class="label">旅人手册 / 01</div><div class="name">你好，{{ player.name }}</div></div>
+    </div>
+    <div class="stats">{{ player.world }} · 等级 {{ player.level }} · 在线 {{ server.online }} 人</div>
+    <div class="line">
+      <button id="hello" tw-message="旅途愉快！" tw-cooldown="20">问候</button>
+      <button id="refresh" tw-refresh>刷新</button>
+      <button id="close" tw-close>关闭</button>
+    </div>
+  </main>
+</body></html>

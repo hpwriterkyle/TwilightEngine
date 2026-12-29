@@ -12,7 +12,7 @@ import net.minecraft.text.Text;
 
 /** The original three-row auto-use menu. Inventory clicks, drag, hover and Shift remain vanilla. */
 final class AutoAttackScreen extends GenericContainerScreen {
-    private final HtmlSurface surface = new HtmlSurface("krskill:twilight/auto.html","auto");
+    private final HtmlSurface surface = HtmlSurface.server("krskill", "auto");
     private final SlotLayout slots = new SlotLayout(63);
     private final JsonObject view = new JsonObject();
 

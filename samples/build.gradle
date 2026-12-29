@@ -11,9 +11,9 @@ dependencies {
     testImplementation files('../upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.4.jar')
 }
 sourceSets.test.resources {
-    srcDir project(':forgeClient').file('src/main/resources')
-    srcDir project(':skillClient').file('src/main/resources')
-    include 'assets/*/twilight/*.html'
+    srcDir project(':forge').file('src/main/resources')
+    srcDir project(':skill').file('src/main/resources')
+    include 'ui/*.html'
 }
 test { useJUnitPlatform() }
 
@@ -58,14 +58,10 @@ tasks.register('verifySampleJars') {
                 def client = file.parentFile.name == 'mods'
                 String metadata = zip.getInputStream(zip.getEntry(client ? 'fabric.mod.json' : 'plugin.yml')).getText('UTF-8')
                 if (!metadata.contains(client ? 'twilightengine' : 'TwilightEngine')) throw new GradleException("Missing dependency: $file")
-                if (client) {
-                    def paths = file.name.startsWith('KrForge-') ? ['krforge/twilight/workshop'] :
-                            ['krskill/twilight/skills', 'krskill/twilight/targets', 'krskill/twilight/jobs',
-                             'krskill/twilight/auto', 'krskill/twilight/cursor']
-                    paths.each { path ->
-                        if (!zip.getEntry("assets/${path}.html")) throw new GradleException("Missing $path in $file")
-                    }
-                }
+                def names = file.name.startsWith('KrForge-') ? ['workshop'] : ['skills', 'targets', 'jobs', 'auto', 'cursor']
+                def expected = client ? [] : names.collect { "ui/${it}.html".toString() }
+                def actual = zip.entries().findAll { it.name.endsWith('.html') }.collect { it.name }
+                if (actual.sort() != expected.sort()) throw new GradleException("Unexpected HTML in $file: $actual")
                 boolean usesEngine = false
                 zip.entries().each { entry ->
                     if (!entry.name.endsWith('.class')) return
@@ -82,15 +78,14 @@ tasks.register('verifySampleJars') {
 }
 
 def sampleUi = copySpec {
-    from 'pack'
-    from(project(':skillClient').file('src/main/resources')) { include 'assets/krskill/twilight/*.html' }
-    from(project(':forgeClient').file('src/main/resources')) { include 'assets/krforge/twilight/*.html' }
+    from(project(':skill').file('src/main/resources')) { include 'ui/*.html'; into 'plugins/KrSkill' }
+    from(project(':forge').file('src/main/resources')) { include 'ui/*.html'; into 'plugins/KrForge' }
 }
 
-// Artists can rebuild the pack alone. pack.mcmeta must be at the root of this ZIP.
+// Optional editable copy for the server, not a client resource pack.
 tasks.register('sampleUiPack', Zip) {
     dependsOn 'test'
-    archiveFileName = 'TwilightSamplesUI-0.5.0-mc1.21.1.zip'
+    archiveFileName = 'TwilightServerUI-0.5.0-mc1.21.1.zip'
     destinationDirectory = file('../build/distributions')
     with sampleUi
 }
@@ -101,6 +96,6 @@ tasks.register('sampleDistribution', Zip) {
     destinationDirectory = file('../build/distributions')
     from 'build/twilight-samples'
     from 'README.md'
-    into('examples/TwilightSamplesUI') { with sampleUi }
+    into('examples') { with sampleUi }
     from 'KrForge-1.3.5-hotfix/KrForge-1.3.5-hotfix/source/THIRD-PARTY-NOTICES.md'
 }

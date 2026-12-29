@@ -12,7 +12,7 @@ public final class KrForgeClient implements ClientModInitializer {
     private static ClientModules.Endpoint workshop;
 
     @Override public void onInitializeClient() {
-        workshop = ClientModules.register("krforge", 1, Map.of("workshop", KrForgeClient::display), KrForgeClient::reset);
+        workshop = ClientModules.registerHtml("krforge", 2, Map.of("workshop", KrForgeClient::display), KrForgeClient::reset, java.util.Set.of("workshop"));
     }
 
     // The server publishes after opening the real inventory. A matching title alone is not an invitation.

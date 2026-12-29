@@ -39,7 +39,7 @@ class JobUiServiceTest {
         jobs = new JobService(plugin); when(plugin.jobs()).thenReturn(jobs);
         ui = new JobUiService(plugin, clock::get);
         TwilightModules modules = mock(TwilightModules.class);
-        when(modules.register(eq(plugin), eq("krskill"), eq(1), anyMap(), any(), any())).thenAnswer(call -> {
+        when(modules.registerHtml(eq(plugin), eq("krskill"), eq(2), anyMap(), any(), any(), any())).thenAnswer(call -> {
             actions = call.getArgument(3); reset = call.getArgument(5); return views;
         });
         var endpoint = ui.register(modules); when(plugin.views()).thenReturn(endpoint);

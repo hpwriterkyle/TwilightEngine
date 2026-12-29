@@ -1,6 +1,6 @@
 # TwilightEngine 0.5 · 界面模块与嵌入式 HTML
 
-只需要 HTML 页面、HUD 和按钮时，用 `TwilightUi.open`（资源包）或 `TwilightUi.openHtml`（服务端直传）即可。不需要为每个页面安装 Fabric 扩展。已有原生容器、按键、3D 目标标记或需要并行更新多个 HUD 时，使用 `TwilightModules` 和 `ClientModules`。它们与 HTML 共用引擎授权和同一物理通道，不占用 `TwilightUi` 的 `SCREEN` / `HUD` 会话。模块通道本身不接受远程脚本、类加载或通用命令。
+只需要 HTML 页面、HUD 和按钮时，用 `TwilightUi.open`（资源包）或 `TwilightUi.openHtml`（服务端直传）即可。不需要为每个页面安装 Fabric 扩展。已有原生容器、按键、3D 目标标记或需要并行更新多个 HUD 时，使用 `TwilightModules` 和 `ClientModules`。它们与 HTML 共用引擎授权和同一物理通道，不占用 `TwilightUi` 的 `SCREEN` / `HUD` 会话。普通 `register` 用于数据；`registerHtml` 可另外同步服务端模板，按远程 Vellum 文档处理，不提供类加载或通用命令。独立页面和 TrMenu 换肤优先看 [HTML 制作手册](HTML.md)。
 
 ## 最小接入
 
@@ -35,6 +35,29 @@ private JsonObject summary;
 boolean refresh() { return journal.active() && journal.action("refresh", new JsonObject()); }
 ```
 
+## 由业务插件提供模板
+
+服务端将 `ui/meter.html` 打进业务插件的 `src/main/resources`，文档中保留唯一且可见的 `id="meter"`。以下替代上节的双端注册，不要重复注册同一模块：
+
+```java
+// Bukkit：engine 是 TwilightModules，journal 是 TwilightModules.Endpoint
+journal = engine.registerHtml(this, "journal", 2, Map.of(),
+        player -> {}, player -> {}, Set.of("meter"));
+// 在业务数据变化时，只向 journal.ready(player) 的玩家 publish 主题 summary。
+```
+
+```java
+// Fabric：journal 是 ClientModules.Endpoint
+journal = ClientModules.registerHtml("journal", 2,
+        Map.of("summary", data -> summary = data), () -> summary = null, Set.of("meter"));
+// 持有该实例，在 HUD 绘制回调使用 renderHud(ctx, summary)，移除时 close()。
+HtmlSurface meter = HtmlSurface.server("journal", "meter");
+```
+
+- 模板名单必须完全相同；最多 32 个，使用模块名的字符规则，不含路径或 `.html`。首启提取到 `plugins/<所属插件>/ui/`，不覆盖已有文件。单文件最多 200,000 个 Java 字符、600,000 UTF-8 字节，整组 JSON 最多 4 MiB。HTML 是原始 Vellum 文档，不做 `tw-*` 宏编译。
+- 客户端授权并声明 HTML 能力后，先收齐 `twilight.html` 模板组，校验名称、类型与本地长度上限，再回送 `twilight.ready`。这两个名称为引擎保留。确认表示收到模板，不代表渲染成功。模板只缓存在本次连接的内存中，与 `TwilightUi.openHtml` 的磁盘缓存不同。
+- `/twpage reload` 校验后向匹配的连接重发有变化的整组模板。`HtmlSurface.server` 在下一次绘制时重建变化的文档；资源缺失、根 ID 不合法或超限时应修复后重载。首次加载失败不激活该模块。业务插件仍应处理 `ready`、`active`、`render` 返回 false 的情况，不能在客户端另存一份默认 HTML。
+
 ## 生命周期与限制
 
 - 两端均在游戏主线程操作。每个客户端扩展在初始化时注册一次，模块名全局唯一。模块、动作与主题名使用 `[a-z][a-z0-9_.-]{0,47}`，版本为 1 至 999999999 的正整数。客户端最多注册 64 个模块。
@@ -46,7 +69,7 @@ boolean refresh() { return journal.active() && journal.action("refresh", new Jso
 
 ## 在已有 HUD / Screen 中使用 HTML
 
-`dev.twilight.fabric.api.HtmlSurface` 是客户端的本地文档，不打开新 Screen、不占用远程 `TwilightUi` 会话，也不发送网络消息。一个组件长期持有同一个实例，在客户端线程绘制。传入固定的本地资源名和一个**可见的根元素 ID**，不要由服务端拼接 URL。下面使用 Yarn 名称；官方映射中的 `DrawContext` 是 `GuiGraphics`。
+`dev.twilight.fabric.api.HtmlSurface` 是客户端的嵌入文档，可以使用上面的服务端模板或下面的本地资源；它不打开新 Screen、不占用远程 `TwilightUi` 会话，也不发送网络消息。一个组件长期持有同一个实例，在客户端线程绘制。传入固定的本地资源名和一个**可见的根元素 ID**，不要由服务端拼接 URL。下面使用 Yarn 名称；官方映射中的 `DrawContext` 是 `GuiGraphics`。
 
 ```java
 private final HtmlSurface meter = new HtmlSurface("journal:twilight/meter.html", "meter");

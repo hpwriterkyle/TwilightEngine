@@ -33,6 +33,7 @@ public final class TwilightClient implements ClientModInitializer {
     private HtmlSync html;
 
     @Override public void onInitializeClient() {
+        TrMenuOverlay.init();
         PayloadTypeRegistry.playC2S().register(UiPayload.ID, UiPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(UiPayload.ID, UiPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(UiPayload.ID, (payload, ctx) -> {
@@ -59,6 +60,7 @@ public final class TwilightClient implements ClientModInitializer {
             .then(PlayerHud.INSTANCE.commands())));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ModuleClient.tick();
+            TrMenuOverlay.tick(client);
             if (html != null) html.tick(System.nanoTime());
         });
         ClientTickEvents.END_CLIENT_TICK.register(PlayerHud.INSTANCE::tick);
@@ -91,7 +93,7 @@ public final class TwilightClient implements ClientModInitializer {
             }, page -> show(page.layer(), page.session(), "", page.html(), page.data()));
             send(Frame.control(Type.HTML_CAPABLE, 0));
         }
-        ModuleClient.connect(TwilightClient::send);
+        ModuleClient.connect(TwilightClient::send, html == null ? 0 : VellumConfig.CLIENT_MAX_INLINE_HTML.get());
     }
 
     private void receive(Frame frame) {

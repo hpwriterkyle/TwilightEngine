@@ -72,7 +72,7 @@ public final class KrSkillPlugin extends JavaPlugin {
         reloadServices();
         jobUi = new cn.kr.skill.job.JobUiService(this);
         views = jobUi.register(java.util.Objects.requireNonNull(
-                getServer().getServicesManager().load(dev.twilight.bukkit.api.TwilightModules.class), "TwilightEngine 0.3+ required"));
+                getServer().getServicesManager().load(dev.twilight.bukkit.api.TwilightModules.class), "TwilightEngine with server HTML required"));
         jobUi.start();
 
         KrSkillCommand command = new KrSkillCommand(this);

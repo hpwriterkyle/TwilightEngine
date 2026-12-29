@@ -9,8 +9,8 @@ import net.minecraft.text.Text;
 
 /** Shared session and logical viewport for career pages and attack replacement. */
 abstract class SkillPage extends Screen {
-    final HtmlSurface jobSurface = new HtmlSurface("krskill:twilight/jobs.html", "jobs");
-    private final HtmlSurface cursor = new HtmlSurface("krskill:twilight/cursor.html", "cursor");
+    final HtmlSurface jobSurface = HtmlSurface.server("krskill", "jobs");
+    private final HtmlSurface cursor = HtmlSurface.server("krskill", "cursor");
     JsonObject state;
     String notice = "";
     long sequence, sent;

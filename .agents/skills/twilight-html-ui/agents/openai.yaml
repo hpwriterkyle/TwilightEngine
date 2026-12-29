@@ -1,0 +1,4 @@
+interface:
+  display_name: "Twilight HTML UI"
+  short_description: "制作 TwilightEngine 服务端 HTML 页面、TrMenu 覆盖及游戏 HUD"
+  default_prompt: "请用 $twilight-html-ui 为我的 TwilightEngine 服务端制作一份可直接部署的 HTML 界面。"

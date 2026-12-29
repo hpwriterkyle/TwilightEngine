@@ -5,6 +5,7 @@
 .idea/
 *.iml
 upstream/vellum/
+upstream/vellum-backup-*/
 
 # Build inputs supplied locally, archived distributions and generated reports.
 **/target/

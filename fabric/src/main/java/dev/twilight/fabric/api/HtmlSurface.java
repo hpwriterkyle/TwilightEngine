@@ -2,9 +2,11 @@ package dev.twilight.fabric.api;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.twilight.fabric.ModuleClient;
 import dev.twilight.protocol.Frame;
 import dev.vellum.engine.dom.Document;
 import dev.vellum.engine.style.Visibility;
+import dev.vellum.mod.VellumConfig;
 import dev.vellum.mod.client.DocumentDriver;
 import dev.vellum.mod.client.input.MouseButtonEvent;
 import dev.vellum.mod.client.render.McCanvas;
@@ -14,11 +16,14 @@ import org.slf4j.LoggerFactory;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** A reusable client-thread HTML layer, independent of remote screen/HUD sessions. */
 public final class HtmlSurface implements AutoCloseable {
     private final String page, marker;
     private final Map<String, Consumer<JsonObject>> actions;
+    private final Supplier<String> remote;
+    private String loaded;
     private DocumentDriver driver;
     private JsonObject last;
     private int width, height;
@@ -34,6 +39,18 @@ public final class HtmlSurface implements AutoCloseable {
 
     /** Only explicitly registered actions from a forwarded primary-button release are delivered. */
     public HtmlSurface(String page, String marker, Map<String, Consumer<JsonObject>> actions) {
+        this(page, marker, actions, null);
+    }
+
+    /** Server-owned surface bound to the active module and its current validated bundle. */
+    public static HtmlSurface server(String module, String key) {
+        return new HtmlSurface("", key, Map.of(), () -> ModuleClient.template(module, key));
+    }
+    public static HtmlSurface inline(String source, String marker) {
+        return new HtmlSurface("", marker, Map.of(), () -> source);
+    }
+    private HtmlSurface(String page, String marker, Map<String, Consumer<JsonObject>> actions, Supplier<String> remote) {
+        this.remote = remote;
         this.page = Objects.requireNonNull(page);
         this.marker = Objects.requireNonNull(marker);
         this.actions = Map.copyOf(actions);
@@ -49,10 +66,21 @@ public final class HtmlSurface implements AutoCloseable {
     /** Render at the current pose origin. Dimensions and mouse coordinates are in the same logical units. */
     public boolean render(GuiGraphics graphics, int w, int h, int mx, int my, JsonObject data, SlotLayout slots) {
         ready = false;
+        if (remote != null) {
+            String source = remote.get();
+            if (source == null || source.length() > VellumConfig.CLIENT_MAX_INLINE_HTML.get()
+                    || VellumConfig.CLIENT_SERVER_PAGES.get() == VellumConfig.ServerPages.BLOCK) {
+                close(); return false;
+            }
+            if (!source.equals(loaded)) { close(); loaded = source; }
+        }
         if (slots != null) slots.begin(w, h);
         if (disabled || w <= 0 || h <= 0) return false;
         try {
-            if (driver == null) driver = new DocumentDriver(owner, page, null, -1).onMessage("action", this::receive);
+            if (driver == null) {
+                driver = new DocumentDriver(owner, page, null, -1).onMessage("action", this::receive);
+                if (remote != null) driver.remoteHtml(loaded);
+            }
             if (!data.equals(last)) {
                 last = data.deepCopy();
                 driver.push(last);
@@ -147,14 +175,14 @@ public final class HtmlSurface implements AutoCloseable {
         return ready && driver.mouseScrolled(x, y, horizontal, vertical);
     }
 
-    private void disable() { close(); disabled = true; }
+    private void disable() { var source = loaded; close(); loaded = source; disabled = true; }
 
     /** Dispose on screen removal or module reset. A later render creates a fresh document. */
     @Override public void close() {
         ready = dispatching = disabled = false;
         pending = null;
         width = height = 0;
-        last = null;
+        last = null; loaded = null;
         var old = driver;
         driver = null;
         if (old != null) old.close();

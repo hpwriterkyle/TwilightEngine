@@ -13,6 +13,12 @@ public final class ClientModules {
         return ModuleClient.register(name, version, topics, reset);
     }
 
+    /** Advertise only to a server allowed to send inline HTML. The names are the required root ids. */
+    public static Endpoint registerHtml(String name, int version, Map<String, Consumer<JsonObject>> topics,
+                                        Runnable reset, java.util.Set<String> templates) {
+        return ModuleClient.registerHtml(name, version, topics, reset, templates);
+    }
+
     public interface Endpoint {
         boolean active();
         /** Client thread only. False if inactive or if the arguments exceed 2 KiB. */

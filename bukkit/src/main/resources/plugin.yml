@@ -3,3 +3,11 @@ version: '${version}'
 main: dev.twilight.bukkit.TwilightPlugin
 api-version: '1.21'
 description: HTML screen and HUD sessions for Twilight clients
+softdepend: [PlaceholderAPI, TrMenu]
+commands:
+  twpage:
+    description: 打开或重载 Twilight HTML 页面
+    usage: /twpage open <id> | /twpage reload
+permissions:
+  twilight.pages.reload:
+    default: op

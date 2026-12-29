@@ -8,7 +8,7 @@ import net.minecraft.client.gui.DrawContext;
 import java.util.*;
 
 final class SkillHud {
-    private static final HtmlSurface bar = new HtmlSurface("krskill:twilight/skills.html", "skills");
+    private static final HtmlSurface bar = HtmlSurface.server("krskill", "skills");
     private static JsonObject model;
     private static JsonObject state = new JsonObject();
     private SkillHud() { }

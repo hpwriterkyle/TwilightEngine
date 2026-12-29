@@ -1,0 +1,7 @@
+# Match TrMenu menu ids to <id>.html. Filenames are relative to this folder.
+enabled: true
+interval: 5
+exclude: []
+overrides: {}
+# overrides:
+#   server_main: main.html

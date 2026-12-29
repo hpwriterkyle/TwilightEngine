@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.twilight.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GuiMixin", "SlotPositionAccessor"],
+  "client": ["GuiMixin", "TrMenuScreenMixin", "SlotPositionAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

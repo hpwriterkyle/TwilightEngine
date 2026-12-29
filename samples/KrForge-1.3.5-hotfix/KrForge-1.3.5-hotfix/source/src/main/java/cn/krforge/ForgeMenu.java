@@ -27,8 +27,8 @@ public final class ForgeMenu implements Listener {
  public ForgeMenu(ChaReforge p){
   plugin=p;
   service=new ForgeService(p);
-  var modules=Objects.requireNonNull(p.getServer().getServicesManager().load(TwilightModules.class),"TwilightEngine 0.3+ required");
-  workshop=modules.register(p,"krforge",1,Map.of("operate",this::operate),this::publish,player -> {});
+  var modules=Objects.requireNonNull(p.getServer().getServicesManager().load(TwilightModules.class),"TwilightEngine with server HTML required");
+  workshop=modules.registerHtml(p,"krforge",2,Map.of("operate",this::operate),this::publish,player -> {},java.util.Set.of("workshop"));
  }
  private void operate(Player player,JsonObject request){
   if(!request.has("session") || !request.has("version") || !request.has("action"))return;
