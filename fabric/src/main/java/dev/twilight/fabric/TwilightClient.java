@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.twilight.protocol.Frame;
 import dev.twilight.protocol.Frame.Type;
+import dev.vellum.mod.VellumConfig;
 import dev.vellum.mod.client.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -18,14 +19,18 @@ import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.*;
+import java.util.concurrent.*;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 
 public final class TwilightClient implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("TwilightEngine");
     private static final ResourceLocation HUD = ResourceLocation.parse("twilight:remote");
+    private static final Executor CACHE_IO = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(8), Thread.ofPlatform().daemon().name("Twilight HTML cache").factory());
     private record View(long id, String url, DocumentDriver driver, VellumScreen screen) {}
     private final Map<Type, View> views = new EnumMap<>(Type.class);
     private boolean offered, enabled;
+    private HtmlSync html;
 
     @Override public void onInitializeClient() {
         PayloadTypeRegistry.playC2S().register(UiPayload.ID, UiPayload.CODEC);
@@ -52,7 +57,10 @@ public final class TwilightClient implements ClientModInitializer {
             .then(literal("off").executes(ctx -> consent(false)))
             .then(literal("xp").executes(ctx -> PlayerHud.INSTANCE.toggleXp(ctx.getSource())))
             .then(PlayerHud.INSTANCE.commands())));
-        ClientTickEvents.END_CLIENT_TICK.register(client -> ModuleClient.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ModuleClient.tick();
+            if (html != null) html.tick(System.nanoTime());
+        });
         ClientTickEvents.END_CLIENT_TICK.register(PlayerHud.INSTANCE::tick);
     }
 
@@ -65,21 +73,48 @@ public final class TwilightClient implements ClientModInitializer {
         if (!offered) { tell("当前服务器未提供 Twilight 界面。"); return 0; }
         if (enabled == allow) return 1;
         enabled = allow;
-        if (!allow) clear();
-        send(Frame.control(allow ? Type.READY : Type.DISABLE, 0));
-        if (allow) ModuleClient.connect(TwilightClient::send);
+        if (allow) connect();
+        else { clear(); send(Frame.control(Type.DISABLE, 0)); }
         tell(allow ? "已允许本次连接的自定义界面。使用 /twui off 随时退出。" : "已关闭服务器自定义界面。");
         return 1;
     }
 
+    private void connect() {
+        send(Frame.control(Type.READY, 0));
+        var client = Minecraft.getInstance();
+        var server = client.getCurrentServer();
+        if (server != null && VellumConfig.CLIENT_SERVER_PAGES.get() != VellumConfig.ServerPages.BLOCK) {
+            var cache = new HtmlCache(client.gameDirectory.toPath().resolve("twilight-html-cache"), server.ip);
+            html = new HtmlSync(cache, VellumConfig.CLIENT_MAX_INLINE_HTML.get(), CACHE_IO, client, reply -> {
+                if (reply.type() == Type.HTML_FAILED) tell("HTML 同步失败，未应用本次更新。");
+                send(reply);
+            }, page -> show(page.layer(), page.session(), "", page.html(), page.data()));
+            send(Frame.control(Type.HTML_CAPABLE, 0));
+        }
+        ModuleClient.connect(TwilightClient::send);
+    }
+
     private void receive(Frame frame) {
         if (frame.type() == Type.HELLO) {
-            if (!offered) tell("本服提供自定义界面。信任该服务器时，输入 /twui on 启用本次连接。");
+            if (!offered) tell("本服提供自定义界面，可缓存并运行服务器 HTML 和页面脚本。仅在信任该服时输入 /twui on，本次连接有效。");
             offered = true;
-            if (enabled) { clear(); send(Frame.control(Type.READY, 0)); ModuleClient.connect(TwilightClient::send); }
+            if (enabled) { clear(); connect(); }
             return;
         }
         if (!enabled) return;
+        if (frame.type() == Type.HTML_SCREEN || frame.type() == Type.HTML_HUD) {
+            if (html == null) return;
+            Type layer = frame.type() == Type.HTML_HUD ? Type.HUD : Type.SCREEN;
+            View old = views.get(layer);
+            // Only an update of the same session keeps its current document and actions live.
+            if (old != null && old.id != frame.session()) remove(layer);
+            html.offer(layer, frame);
+            return;
+        }
+        if (html != null && (frame.type() == Type.HTML_PART || frame.type() == Type.HTML_SHOW || frame.type() == Type.CLOSE)) {
+            html.receive(frame);
+            if (frame.type() != Type.CLOSE) return;
+        }
         if (frame.type() == Type.ATTACH || frame.type() == Type.DETACH || frame.type() == Type.STATE || frame.type() == Type.PART) {
             ModuleClient.receive(frame);
             return;
@@ -102,33 +137,43 @@ public final class TwilightClient implements ClientModInitializer {
 
     private void open(Frame frame) {
         var client = Minecraft.getInstance();
-        Type layer = frame.type();
-        remove(layer);
         String[] parts = frame.key().split(":", 2);
         var page = ResourceLocation.fromNamespaceAndPath(parts[0], "twilight/" + parts[1] + ".html");
-        // Never replace inventory, confirmation dialogs, chat, or other mods' screens.
-        if ((layer == Type.SCREEN && client.screen != null) || client.getResourceManager().getResource(page).isEmpty()) {
+        if (client.getResourceManager().getResource(page).isEmpty()) {
+            remove(frame.type());
             send(Frame.control(Type.CLOSE, frame.session()));
-            tell("无法打开 " + frame.key() + "，请关闭其他界面并检查资源包。");
+            tell("无法打开 " + frame.key() + "，请检查资源包。");
             return;
         }
-        String url = page.toString();
+        show(frame.type(), frame.session(), page.toString(), null, frame.data());
+    }
+
+    private void show(Type layer, long session, String url, String source, JsonObject data) {
+        remove(layer);
+        // Check again at commit: inventory, chat or a confirmation may have opened during the transfer.
+        if (layer == Type.SCREEN && Minecraft.getInstance().screen != null) {
+            send(Frame.control(Type.CLOSE, session));
+            tell("无法打开页面，请先关闭其他界面。");
+            return;
+        }
         try {
             VellumScreen screen = null;
             DocumentDriver driver;
             if (layer == Type.SCREEN) {
-                screen = VellumScreens.open(url, frame.data());
+                screen = source == null ? VellumScreens.open(url, data) : VellumScreens.openRemote(source, data);
                 driver = screen.driver();
             } else {
                 VellumHud.register(HUD, url, VellumHud.Input.WHEN_CHAT_OPEN);
-                VellumHud.push(HUD, frame.data());
+                VellumHud.push(HUD, data);
                 driver = VellumHud.show(HUD);
+                if (source != null) driver.remoteHtml(source);
             }
-            View view = new View(frame.session(), url, driver, screen);
+            View view = new View(session, url, driver, screen);
             views.put(layer, view);
             driver.onMessage("action", message -> action(layer, view, message));
             driver.onClose(() -> {
                 if (views.remove(layer, view)) {
+                    if (html != null) html.cancel(layer);
                     // A self-close can run inside Vellum's overlay iteration. Only clear data here.
                     if (layer == Type.HUD) VellumHud.push(HUD, new JsonObject());
                     if (enabled) send(Frame.control(Type.CLOSE, view.id));
@@ -137,7 +182,8 @@ public final class TwilightClient implements ClientModInitializer {
         } catch (RuntimeException ex) {
             LOG.warn("Failed to open {}", url, ex);
             remove(layer);
-            send(Frame.control(Type.CLOSE, frame.session()));
+            if (layer == Type.HUD) VellumHud.unregister(HUD);
+            send(Frame.control(Type.CLOSE, session));
         }
     }
 
@@ -152,6 +198,7 @@ public final class TwilightClient implements ClientModInitializer {
     }
 
     private void remove(Type layer) {
+        if (html != null) html.cancel(layer);
         View view = views.remove(layer);
         if (view == null) return;
         if (layer == Type.HUD) {
@@ -160,5 +207,5 @@ public final class TwilightClient implements ClientModInitializer {
             Minecraft.getInstance().setScreen(null);
         }
     }
-    private void clear() { ModuleClient.disconnect(); remove(Type.SCREEN); remove(Type.HUD); }
+    private void clear() { ModuleClient.disconnect(); remove(Type.SCREEN); remove(Type.HUD); html = null; }
 }

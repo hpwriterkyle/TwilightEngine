@@ -8,7 +8,7 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.10.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testImplementation files('../upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.3.jar')
+    testImplementation files('../upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.4.jar')
 }
 sourceSets.test.resources {
     srcDir project(':forgeClient').file('src/main/resources')

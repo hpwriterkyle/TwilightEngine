@@ -1,8 +1,8 @@
 # TwilightEngine · 0.5.0 开发版
 
-面向 Minecraft 1.21.1 的 HTML 自定义界面引擎。Fabric 客户端用独立的 Vellum 分叉渲染，Bukkit 插件通过 `twilight:ui` 传输页面 ID、数据和动作。第三方插件可打开**非原版**页面，不必创建箱子、注册 `MenuType` 或修改引擎代码。
+面向 Minecraft 1.21.1 的 HTML 自定义界面引擎。Fabric 客户端用独立的 Vellum 分叉渲染，Bukkit 插件通过 `twilight:ui` 传输资源包页面 ID 或直接同步 HTML 模板、数据和动作。第三方插件可打开**非原版**页面，不必创建箱子、注册 `MenuType` 或修改引擎代码。
 
-[安装与体验](INSTALL.md) · [构建产物](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightEngine-0.5.0-mc1.21.1.zip) · [早期可行性评估](docs/feasibility.md)
+[安装与体验](INSTALL.md) · [旧版 v0.5.0 构建产物（不含 HTML 同步）](https://github.com/hpwriterkyle/TwilightEngine/releases/download/v0.5.0/TwilightEngine-0.5.0-mc1.21.1.zip) · [早期可行性评估](docs/feasibility.md)
 
 ## KrForge / KrSkill 扩展
 
@@ -16,6 +16,7 @@
 
 - 客户端用 Java 21、Fabric Loader 0.19.5、Fabric API `0.116.17+1.21.1` 和压缩包 `client/mods` 下两个 JAR。不要额外安装官方 Vellum。服务端将 `server/plugins` 下两个 JAR 放进 Paper/Spigot 1.21.1。LuckPerms 可选。
 - 在信任的服务器收到提示后执行 `/twui on`，再输入 `/tprofile`。档案是 HTML Screen，不是库存 GUI。指南针使用原生 `<item tooltip>`。刷新时从 Bukkit 读取统计，如存在 LuckPerms 则通过它的 API 读取当前权限组，无此插件时退回 Bukkit 基础档案。
+- `/tprofile html` 打开只存在于服务端的档案模板。点击“查看详情”和“返回”会在同一会话中更新 HTML；“刷新”只同步数据。使用当前源码构建的两端和配套 Vellum `+twilight.4`，不需要另装页面资源包。
 - 点击“固定到 HUD”后全屏页关闭，档案变为常驻 HTML HUD。按 T 打开聊天再点击“刷新”或“取消固定”。没有开启聊天时，HUD 不拦截视角和鼠标。`/twui off` 停用服务器 UI，授权不跨连接。
 - `/twui hud all on` 切换到本地 HTML HUD；`/twui hud food off` 只恢复原版饥饿条；`/twui hud all off` 恢复全部。五个组件 `health / food / armor / hotbar / xp` 互相独立，保留 `/twui xp`。默认关闭，断线重置，单人可用。
 - 试用资源包 [TwilightDock](examples/TwilightDock)：仅用 HTML 把九个原生快捷栏物品移动到左上角工具盘，不接管其余组件。见 [HUD 字段及主题开发](docs/HUD.md)、[默认页面](fabric/src/main/resources/assets/twilight/twilight/player.html)、[本地数据绑定](fabric/src/main/java/dev/twilight/fabric/PlayerHud.java) 和 [原版注入点](fabric/src/main/java/dev/twilight/fabric/mixin/GuiMixin.java)。
@@ -27,7 +28,7 @@
 完整代码：[API](bukkit/src/main/java/dev/twilight/bukkit/api/TwilightUi.java) · [示例插件入口](example/src/main/java/dev/twilight/example/ProfilePlugin.java) · [页面及回调](example/src/main/java/dev/twilight/example/ProfilePage.java) · [LuckPerms 适配](example/src/main/java/dev/twilight/example/LuckPermsBridge.java) · [页面 HTML](fabric/src/main/resources/assets/twilight/twilight/profile.html) · [HUD HTML](fabric/src/main/resources/assets/twilight/twilight/travel.html)
 
 1. 在自己的插件中 `compileOnly` 引入 `TwilightEngine-Bukkit-0.5.0.jar` 和所需第三方 API，**不要**把引擎 API 再打包。`plugin.yml` 添加 `depend: [TwilightEngine]`；其他插件按需 `depend` 或 `softdepend`。在 Bukkit 主线程调用服务。
-2. 通过已启用的客户端资源包或服务器资源包提供 HTML，1.21.1 的 `pack_format` 是 34。页面 `myquests:daily` 映射到 `assets/myquests/twilight/daily.html`。可使用相对路径引用 CSS 和 JS。替换已有页面也只需提供同路径的资源。调试时可用 F3+T 重载。插件 JAR 自身的 resources 不会自动发到远端客户端。
+2. `openHtml` 可直接下发独立 HTML，见下文。若使用 `open`，通过已启用的客户端资源包或服务器资源包提供 HTML，1.21.1 的 `pack_format` 是 34。页面 `myquests:daily` 映射到 `assets/myquests/twilight/daily.html`。可使用相对路径引用 CSS 和 JS。替换已有页面也只需提供同路径的资源。调试时可用 F3+T 重载。插件 JAR 自身的 resources 不会自动发到远端客户端。
 3. 将业务数据作为 `JsonObject` 传入，页面只发动作名和参数。以下示例在 `JavaPlugin` 类内执行，`player` 为当前玩家：
 
 ```java
@@ -56,10 +57,30 @@ ui.open(this, player, TwilightUi.Layer.SCREEN, "myquests:daily", initial, Map.of
 
 `Layer.HUD` 使用同样的接口。一个连接同时保有一个远程 Screen 和一个远程 HUD，同层打开新页面会使旧句柄失效。`Session.update()` **替换**整个数据对象；`active()` 和 `close()` 管理生命周期。耗时操作请异步完成，返回主线程后重新确认 `session.active()` 和业务权限。禁用所属插件、关闭页面或断线时会清理会话。
 
+### 服务端直接同步 HTML
+
+在 Bukkit 主线程调用。`html` 可来自插件内置模板或预先读取的 UTF-8 文件。`page` 是稳定的命名空间 ID，不是文件路径。`SCREEN` 与 `HUD` 共用下面的 API：
+
+```java
+TwilightUi ui = getServer().getServicesManager().load(TwilightUi.class);
+if (ui == null || !ui.supportsHtml(player)) return; // 老客户端可另走 ui.open(...)
+String html = "<main>欢迎，{{ name }} <button @click=\"vellum.close()\">关闭</button></main>";
+JsonObject data = new JsonObject();
+data.addProperty("name", player.getName());
+TwilightUi.Session session = ui.openHtml(this, player, TwilightUi.Layer.SCREEN,
+        "myquests:welcome", html, data, Map.of());
+// 需要更新布局时，在原会话调用 session.updateHtml(newHtml)；仅换数据用 session.update(next)。
+```
+
+- 只传单份 Vellum HTML，CSS 和页面脚本请内联；不传目录、ZIP、图片或外部依赖。已有客户端资源可用绝对资源 ID。服务端模板不能跳转到其他页面，换页请通过已注册的动作请求 `updateHtml`。完整示例见 [ProfilePage.openHtml](example/src/main/java/dev/twilight/example/ProfilePage.java)。
+- 按服务器地址和页面 ID 隔离缓存。客户端先核对长度和 SHA-256；命中时不请求正文，否则按 16 KiB 分片接收。只在完整性、UTF-8 和大小检查通过后，用临时文件原子替换旧缓存。确认完成后，服务端才发送最新数据并显示页面。切换模板保留会话和动作，但会重建 DOM 和页面脚本状态。
+- 每层同时只保留一次传输，10 秒超时。更新中继续显示旧版，接收或写入失败不覆盖旧模板；首次同步失败会关闭会话。`updateHtml` 的 `true` 表示接受更新请求，不代表渲染成功。普通资源包会话或失效会话会返回 `false`。页面关闭、断线或 `/twui off` 取消在途同步；缓存不会自动打开或授予下次连接权限。
+- HTML 上限 200,000 个 Java 字符（最多 600,000 个 UTF-8 字节），还受 `config/vellum.properties` 的 `client.maxInlineHtmlChars` 限制。`client.serverPages=block` 禁用此功能。游戏目录 `twilight-html-cache/` 最多保留 64 份模板，按写入时间淘汰，退出游戏后可删除。**不要把玩家数据、令牌或秘密拼入缓存的 HTML**，动态内容通过 `data` 传送，不写入模板缓存。
+
 ### 信任边界与限制
 
 - HTML 无权任意调用插件方法或执行控制台指令。服务端只分发当前玩家、当前会话、已注册的动作；`args` 仍不可信。余额、价格、库存、资格均须由业务插件重新查询，写操作还应自行去重。不要使用玩家输入拼接 HTML。
-- 协议 v1：一条 plugin message = 一份 UTF-8 JSON，无额外字符串前缀。单包上限 24 KiB，JSON 从根对象计最大深度 12；服务端每连接每秒窗口最多处理 32 条消息（撤销授权除外）。只传客户端已有资源的 ID，不下发任意代码。若有其他 Screen 打开或页面不存在，拒绝打开并通知服务端。客户端无 Mod 或未同意时 `ready()` 为 false。
+- 协议 v1：一条 plugin message = 一份 UTF-8 JSON，无额外字符串前缀。单包上限 24 KiB，JSON 从根对象计最大深度 12；服务端每连接每秒窗口最多处理 32 条消息（撤销授权除外）。HTML 传输需额外的 `HTML_CAPABLE` 能力声明，业务数据和动作仍须放入单包。若有其他 Screen 打开或资源页不存在，拒绝打开并通知服务端。客户端无 Mod 或未同意时 `ready()` 为 false。仅在信任的服务器执行 `/twui on`，这会允许缓存 HTML 并运行其 Vellum 页面脚本。
 - 引擎默认只提供五个原版 HUD 组件的独立覆写；容器接管需要客户端扩展主动绑定，不全局替换玩家背包。尚不提供通用物品交易、完整建筑 `<scene>` 绘制或任意浏览器 API。
 
 ## 构建与分叉维护
@@ -70,8 +91,8 @@ Windows：Git、JDK 21（需要 javac），第一次构建需要联网。以下�
 .\build.ps1
 ```
 
-- [独立分叉](upstream/vellum-1.21.1.patch)：本地 Git 仓库 `upstream/vellum`，分支 `twilight/1.21.1`，历史基线 `2c2e99b3215d422815b282e78855449a92d652b9`，远程 `upstream` 指向 MaxLeiter/vellum。局部槽位支持基于 `df77e1d`，完整改动见随附补丁。本仓库只保存补丁，构建时恢复独立源码。版本 `0.10.1+twilight.3` 保留 `vellum` 模组 ID，额外提供 `vellum_twilight` 和 `vellum_local_slots`，供 Loader 区分官方包和旧分叉。新接口 `VellumHud.unregister` 释放动态 HUD 和缓存数据。
-- 首次缺少分叉目录时，脚本会克隆固定上游版本并应用 [分叉补丁](upstream/vellum-1.21.1.patch)。已有目录不会被重置。若单独维护分叉，请在提交后将项目补丁一起更新：`git -C upstream/vellum diff --output=../vellum-1.21.1.patch --binary --full-index 2c2e99b3215d422815b282e78855449a92d652b9 HEAD`。
+- [独立分叉](upstream/vellum-1.21.1.patch)：本地 Git 仓库 `upstream/vellum`，分支 `twilight/1.21.1`，历史基线 `2c2e99b3215d422815b282e78855449a92d652b9`，远程 `upstream` 指向 MaxLeiter/vellum。局部槽位支持基于 `df77e1d`，完整改动见随附补丁。本仓库只保存补丁，构建时恢复独立源码。版本 `0.10.1+twilight.4` 保留 `vellum` 模组 ID，额外提供 `vellum_twilight`、`vellum_local_slots` 和 `vellum_remote_html`，供 Loader 区分官方包和旧分叉。新接口 `VellumHud.unregister` 释放动态 HUD 和缓存数据。
+- 首次缺少分叉目录时，脚本会克隆固定上游版本并应用 [分叉补丁](upstream/vellum-1.21.1.patch)。已有目录不会被重置。从旧版构建目录升级时，请先备份并重命名 `upstream/vellum`，再运行脚本恢复新版分叉。若单独维护分叉，请在提交后将项目补丁一起更新：`git -C upstream/vellum diff --output=../vellum-1.21.1.patch --binary --full-index 2c2e99b3215d422815b282e78855449a92d652b9 HEAD`。
 - 也可手工分两次运行：`./gradlew -p upstream/vellum --configure-on-demand :fabric:1.21.1:remapJar`，然后 `./gradlew distribution`。第二步从本地读取独立 JAR，构建 `protocol`、`fabric`、`bukkit`、`example`，执行测试并生成 `build/distributions` 下的 ZIP。分叉修改版本时同步更新 `build.gradle`、`samples/build.gradle` 和 `fabric.mod.json`。
 - 后续建筑预览的扩展点是分叉的 1.21.1 `client/replaced/SceneContent.java` 和 `client/render/Scene.java`（构建后位于 `upstream/vellum/common/versions/1.21.1/src/main/java/dev/vellum/mod/`），当前前者的 `paint` 仍为空。
 

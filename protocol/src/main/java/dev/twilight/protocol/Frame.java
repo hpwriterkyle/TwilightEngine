@@ -17,14 +17,20 @@ public record Frame(Type type, long session, String key, JsonObject data) {
     private static final Pattern PAGE = Pattern.compile("[a-z][a-z0-9_-]{0,31}:[a-z0-9_-]{1,48}(/[a-z0-9_-]{1,48}){0,3}");
     private static final Pattern ACTION = Pattern.compile("[a-z][a-z0-9_.-]{0,47}");
 
-    public enum Type { HELLO, READY, DISABLE, SCREEN, HUD, UPDATE, ACTION, CLOSE, MODULES, ATTACH, DETACH, EVENT, STATE, PART }
+    public enum Type { HELLO, READY, DISABLE, SCREEN, HUD, UPDATE, ACTION, CLOSE, MODULES, ATTACH, DETACH, EVENT, STATE, PART,
+        HTML_CAPABLE, HTML_SCREEN, HTML_HUD, HTML_GET, HTML_PART, HTML_READY, HTML_FAILED, HTML_SHOW }
 
     public Frame {
         if (type == null || key == null || data == null || session < 0) throw invalid();
-        boolean handshake = type == Type.HELLO || type == Type.READY || type == Type.DISABLE || type == Type.MODULES;
+        boolean handshake = type == Type.HELLO || type == Type.READY || type == Type.DISABLE || type == Type.MODULES
+                || type == Type.HTML_CAPABLE;
         if (handshake != (session == 0)) throw invalid();
         boolean valid = switch (type) {
             case SCREEN, HUD -> PAGE.matcher(key).matches();
+            case HTML_SCREEN, HTML_HUD -> PAGE.matcher(key).matches() && HtmlTransfer.validOffer(data);
+            case HTML_GET, HTML_READY, HTML_FAILED -> HtmlTransfer.validHash(key) && data.size() == 0;
+            case HTML_SHOW -> HtmlTransfer.validHash(key);
+            case HTML_PART -> HtmlTransfer.validHash(key) && HtmlTransfer.validPart(data);
             case ACTION, STATE, PART -> validName(key);
             case EVENT -> validName(key) && data.toString().getBytes(StandardCharsets.UTF_8).length <= 2048;
             case MODULES -> key.isEmpty() && data.size() <= 64 && data.entrySet().stream()

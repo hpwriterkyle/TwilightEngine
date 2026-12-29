@@ -34,6 +34,7 @@ public final class TwilightPlugin extends JavaPlugin implements Listener, Twilig
         server.getServicesManager().register(TwilightUi.class, this, this, ServicePriority.Normal);
         modules = new ModuleRegistry();
         server.getServicesManager().register(TwilightModules.class, modules, this, ServicePriority.Normal);
+        server.getScheduler().runTaskTimer(this, () -> connections.values().forEach(Peer::expireHtml), 20, 20);
         server.getOnlinePlayers().forEach(this::hello);
     }
 
@@ -80,5 +81,12 @@ public final class TwilightPlugin extends JavaPlugin implements Listener, Twilig
     @Override public Session open(Plugin owner, Player player, Layer layer, String page, JsonObject data, Map<String, Action> actions) {
         if (!ready(player)) throw new IllegalStateException("Client not ready");
         return connections.get(player.getUniqueId()).open(owner, layer, page, data, actions);
+    }
+    @Override public boolean supportsHtml(Player player) {
+        return ready(player) && connections.get(player.getUniqueId()).supportsHtml();
+    }
+    @Override public Session openHtml(Plugin owner, Player player, Layer layer, String page, String html, JsonObject data, Map<String, Action> actions) {
+        if (!supportsHtml(player)) throw new IllegalStateException("Client not ready for HTML");
+        return connections.get(player.getUniqueId()).openHtml(owner, layer, page, html, data, actions);
     }
 }

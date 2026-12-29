@@ -11,8 +11,9 @@
     "fabric-api": "*",
     "minecraft": "1.21.1",
     "java": ">=21",
-    "vellum": "0.10.1+twilight.3",
+    "vellum": "0.10.1+twilight.4",
     "vellum_twilight": "*",
-    "vellum_local_slots": "*"
+    "vellum_local_slots": "*",
+    "vellum_remote_html": "*"
   }
 }

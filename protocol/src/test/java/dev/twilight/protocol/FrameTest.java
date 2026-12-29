@@ -12,7 +12,10 @@ class FrameTest {
     @Test void roundTrip() {
         for (Frame.Type type : Frame.Type.values()) {
             Frame message = switch (type) {
-                case HELLO, READY, DISABLE -> Frame.control(type, 0);
+                case HELLO, READY, DISABLE, HTML_CAPABLE -> Frame.control(type, 0);
+                case HTML_SCREEN, HTML_HUD -> new HtmlTransfer("<main>同步</main>").offer(type, 1, "demo:news", 2);
+                case HTML_GET, HTML_READY, HTML_FAILED, HTML_SHOW -> new Frame(type, 1, "a".repeat(64), new JsonObject());
+                case HTML_PART -> new Frame(type, 1, "a".repeat(64), JsonParser.parseString("{\"offset\":0,\"body\":\"YQ==\"}").getAsJsonObject());
                 case MODULES -> new Frame(type, 0, "", JsonParser.parseString("{\"menu\":2}").getAsJsonObject());
                 case ATTACH -> new Frame(type, 1, "menu", JsonParser.parseString("{\"version\":2}").getAsJsonObject());
                 case STATE, EVENT, PART -> new Frame(type, 1, "menu", new JsonObject());

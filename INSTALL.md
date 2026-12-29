@@ -5,10 +5,11 @@
 3. 进入服务器，收到提示后在客户端输入 `/twui on`（只在信任的服务器上使用，本次连接有效）。再执行 `/tprofile`，点击“刷新档案”或“固定到 HUD”。固定后按 T 用鼠标操作 HUD。`/twui off` 停用服务器 UI，Esc 退出页面。
 4. `/twui hud all on` 开启本地 HTML HUD，`/twui hud all off` 恢复全部原版。将 `all` 换成 `health`、`food`、`armor`、`hotbar` 或 `xp` 即可单独控制，省略 `on/off` 则切换。保留 `/twui xp`。本地 HUD 默认关闭，断线重置，单人也能用。
 5. 可选：将 `examples/TwilightDock` 整个文件夹复制到客户端 `resourcepacks` 并启用，执行 `/twui hud hotbar on`。快捷栏将变成左上角九宫格，其他组件仍为原版。编辑资源包内的 `player.html` 后按 F3+T 重载。开发说明见 `examples/HUD.md`（源码仓库为 `docs/HUD.md`）。
+6. 测试直传：执行 `/tprofile html`，点击“查看详情”“刷新”“返回”。此页由服务端提供，不需要页面资源包。`/twui on` 允许本次连接缓存并运行服务端 HTML 和 Vellum 页面脚本；设置 `config/vellum.properties` 中的 `client.serverPages=block` 可禁用直传。模板缓存在游戏目录 `twilight-html-cache/`，分片收齐并校验后才替换、同步显示。退出游戏后可删除该缓存。
 
 可选扩展：KrForge、KrSkill 另见 `TwilightSamples-0.5.0-mc1.21.1.zip` 中的 README。仅安装引擎不需要它们或其第三方依赖。安装扩展时必须同步更换相应的服务端插件与客户端模组，旧通信实现不可混装。接入接口见 `examples/MODULES.md`。
 
-从 0.1–0.3 升级时先移走旧的两个客户端 JAR 和旧服务端插件，再放入新文件。使用配套的 `0.10.1+twilight.3` 分叉（含 `vellum_local_slots`，不能沿用 `+twilight.2`）。旧版 `experience.html` 请迁移到 `assets/twilight/twilight/player.html`。
+升级时先移走旧的两个客户端 JAR 和旧服务端插件，再放入本次构建的新文件。直传需要配套的 `0.10.1+twilight.4` 分叉（含 `vellum_remote_html`，不能沿用 `+twilight.3`）。旧版 `experience.html` 请迁移到 `assets/twilight/twilight/player.html`。
 
 `twilight.profile.open` 和 `twilight.profile.pin` 默认开放。示例显示的是服务端快照，点击刷新时才重新读取数据。演示没有真实物品交易或库存修改。
 

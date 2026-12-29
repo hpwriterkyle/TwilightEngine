@@ -5,6 +5,7 @@ import dev.twilight.bukkit.api.TwilightUi;
 import dev.twilight.example.ProfilePage;
 import dev.twilight.protocol.Frame;
 import dev.twilight.protocol.Frame.Type;
+import dev.twilight.protocol.HtmlTransfer;
 import dev.vellum.engine.dom.*;
 import dev.vellum.engine.event.Modifiers;
 import dev.vellum.engine.host.*;
@@ -37,6 +38,11 @@ class ProfileFlowTest implements Host {
     private final PluginManager plugins = mock(PluginManager.class);
     private final TwilightUi api = new TwilightUi() {
         public boolean ready(Player target) { return target == player && peer.ready(); }
+        public boolean supportsHtml(Player target) { return target == player && peer.supportsHtml(); }
+        public Session openHtml(Plugin p, Player target, Layer type, String page, String html, JsonObject data, Map<String, Action> actions) {
+            assertSame(player, target);
+            return peer.openHtml(p, type, page, html, data, actions);
+        }
         public Session open(Plugin p, Player target, Layer type, String page, JsonObject data, Map<String, Action> actions) {
             assertSame(player, target);
             return peer.open(p, type, page, data, actions);
@@ -106,6 +112,49 @@ class ProfileFlowTest implements Host {
         assertEquals(activeId, frame.session());
         doc.receive("data", frame.data().toString());
         doc.frame(time);
+    }
+    private void receiveHtml() {
+        Frame offer = next(Type.HTML_SCREEN);
+        String hash = offer.data().get("hash").getAsString();
+        int size = offer.data().get("bytes").getAsInt();
+        activeId = offer.session();
+        long transfer = offer.data().get("transfer").getAsLong();
+        peer.receive(new Frame(Type.HTML_GET, transfer, hash, new JsonObject()).encode());
+        var reader = new HtmlTransfer.Reader();
+        byte[] bytes;
+        do { bytes = reader.append(next(Type.HTML_PART), size); } while (bytes == null);
+        String html = HtmlTransfer.verify(bytes, hash, size, HtmlTransfer.MAX_CHARS);
+        assertTrue(outbound.isEmpty());
+        peer.receive(new Frame(Type.HTML_READY, transfer, hash, new JsonObject()).encode());
+        Frame show = next(Type.HTML_SHOW);
+        assertEquals(transfer, show.session());
+        assertEquals(hash, show.key());
+        if (doc != null) doc.close();
+        doc = Document.parse(this, "", html, show.data().toString(), new Viewport(320, 240, 2));
+        doc.frame(0);
+        assertNull(doc.error());
+    }
+
+    @Test void serverOnlyHtmlReplacesTemplateInPlaceAndKeepsLatestDataAndActions() {
+        assertThrows(IllegalStateException.class, () -> profile.openHtml(player));
+        peer.receive(Frame.control(Type.HTML_CAPABLE, 0).encode());
+        profile.openHtml(player);
+        receiveHtml();
+        long first = activeId;
+        assertTrue(doc.body().textContent().contains("Explorer"));
+        click("details");
+        receiveHtml();
+        assertEquals(first, activeId);
+        when(player.getLevel()).thenReturn(12);
+        click("refresh");
+        update(16);
+        click("back");
+        receiveHtml();
+        assertTrue(doc.body().textContent().contains("Lv. 12"));
+        when(player.hasPermission("twilight.profile.open")).thenReturn(false);
+        click("details");
+        assertEquals(first, next(Type.CLOSE).session());
+        assertTrue(outbound.isEmpty());
     }
     @Test void opensRefreshesChecksPermissionAndPins() throws IOException {
         profile.open(player);

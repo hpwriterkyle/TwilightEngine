@@ -17,7 +17,11 @@ public final class ProfilePlugin extends JavaPlugin {
                 player.sendMessage("请安装 Twilight 客户端，并输入 /twui on 允许本次连接后重试。");
                 return true;
             }
-            new ProfilePage(this, ui).open(player);
+            var profile = new ProfilePage(this, ui);
+            if (args.length == 1 && args[0].equalsIgnoreCase("html")) {
+                if (ui.supportsHtml(player)) profile.openHtml(player);
+                else player.sendMessage("当前客户端未开启服务器 HTML 同步，请检查版本和 Vellum 设置。");
+            } else profile.open(player);
             return true;
         });
     }

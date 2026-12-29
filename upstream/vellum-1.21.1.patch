@@ -7,10 +7,10 @@ index 0000000000000000000000000000000000000000..2a15b178697237164c8afd03ff76bc2e
 +rhino/patches/*.patch text eol=lf
 diff --git a/TWILIGHT.md b/TWILIGHT.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f683de938d8ff43b791f2292d3d6c2df2b452513
+index 0000000000000000000000000000000000000000..9fcc4ddaff5e60ad6bcea811c97d1b90c092abf6
 --- /dev/null
 +++ b/TWILIGHT.md
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,15 @@
 +# Vellum • Twilight fork
 +
 +Base: MaxLeiter/vellum `2c2e99b3215d422815b282e78855449a92d652b9` (0.10.1, MIT). Separate Fabric mod, **not** bundled inside TwilightEngine. This branch keeps the 26.3 Stonecutter source dialect, with a slim build targeting Minecraft 1.21.1 on Java 21. It does not target NeoForge, preview or upstream publishing. The bundled Rhino archive pin, patches and license notices are unchanged.
@@ -22,6 +22,8 @@ index 0000000000000000000000000000000000000000..f683de938d8ff43b791f2292d3d6c2df
 +Changes: Gradle 9.6.0 + Loom 1.17.12, Fabric compiles common sources directly, LF-only Rhino patches for Windows, 1.21.1 resource pack format 34 (`+twilight.2`), `VellumHud.unregister` releases the overlay and retained data. The `vellum_twilight` provided ID distinguishes this fork from stock Vellum at loader dependency checks. Keep the `vellum` mod ID and install only one copy. Use the matching TwilightEngine build.
 +
 +`+twilight.3` adds the optional `McCanvas.SlotSink.localCoordinates()` contract (`vellum_local_slots`). Under a translated and scaled GUI pose it returns local 16px item positions before screen rounding. Existing sinks still get screen coordinates.
++
++`+twilight.4` adds `VellumScreens.openRemote` and `DocumentDriver.remoteHtml` (`vellum_remote_html`) for inline server pages carried by an external transport. The caller checks consent and size. The driver uses server page file restrictions and typing notice, disables navigation, and never sends Vellum session packets.
 +
 +Future 1.21.1 scene work starts in `common/versions/1.21.1/src/main/java/dev/vellum/mod/client/replaced/SceneContent.java` (its paint method is still empty) and `render/Scene.java` in the adjacent package. No claim of full structure drawing in this version.
 diff --git a/build-logic/build.gradle b/build-logic/build.gradle
@@ -100,6 +102,53 @@ index 8ad2664028146658ae1acd44884d673df00a40e4..58cba69278b18ffd29df5858ad95c938
 -        dependsOn(tasks.named('stonecutterGenerate'))
 -    }
 -}
+diff --git a/common/src/main/java/dev/vellum/mod/client/DocumentDriver.java b/common/src/main/java/dev/vellum/mod/client/DocumentDriver.java
+index 73d06814800e0ed3994b345cff9def7afd51ad83..cb557945d487824058a7c7c501235bc9a9bcfb93 100644
+--- a/common/src/main/java/dev/vellum/mod/client/DocumentDriver.java
++++ b/common/src/main/java/dev/vellum/mod/client/DocumentDriver.java
+@@ -110,6 +110,7 @@ public final class DocumentDriver {
+     private final List<Predicate<KeyEvent>> keyHandlers = new ArrayList<>();
+     private String url;
+     private @Nullable String html;
++    private boolean remoteHtml;
+     /** {@code vellum.data} as last pushed, merged and patched, for the next load. */
+     private final PageData data = new PageData();
+     private @Nullable Document document;
+@@ -177,6 +178,15 @@ public final class DocumentDriver {
+ 
+     // ---- Lifecycle ----
+ 
++    /** Inline page carried by another mod's server channel. Set before the first resize (HUD or screen).
++     * Keep the server trust boundary, but leave messages and closes to the mod's own session. */
++    public void remoteHtml(String source) {
++        if (session >= 0 || document != null || error != null) throw new IllegalStateException("Page already loaded");
++        html = Objects.requireNonNull(source);
++        url = "";
++        remoteHtml = true;
++    }
++
+     /** Sets the viewport (GUI-scaled size); loads the page on first use. */
+     public void resize(int width, int height) {
+         this.width = width;
+@@ -724,7 +734,7 @@ public final class DocumentDriver {
+      * {@link VellumScreens#onPageLoad} hooks should not give such a page anything the server must not see.
+      */
+     public boolean serverSession() {
+-        return session >= 0;
++        return session >= 0 || remoteHtml;
+     }
+ 
+     /** Whether a text field in the page has keyboard focus (the player is typing into it). */
+@@ -748,7 +758,8 @@ public final class DocumentDriver {
+      * cannot put the confirmation up again and again.
+      */
+     void navigate(String target) {
+-        pendingNavigation = target;
++        // External sessions own navigation. Never switch an untrusted inline page to a local page or hook.
++        if (!remoteHtml) pendingNavigation = target;
+     }
+ 
+     private void runDeferred() {
 diff --git a/common/src/main/java/dev/vellum/mod/client/VellumHud.java b/common/src/main/java/dev/vellum/mod/client/VellumHud.java
 index d6ebb238c9af56e7e3a56df434337d640c005b30..52223ca94d29fd646d49435dc0823e5a4829953c 100644
 --- a/common/src/main/java/dev/vellum/mod/client/VellumHud.java
@@ -121,6 +170,24 @@ index d6ebb238c9af56e7e3a56df434337d640c005b30..52223ca94d29fd646d49435dc0823e5a
      /** Hides the overlay and discards its document (its data is kept for the next {@link #show}). */
      public static void hide(Identifier id) {
          overlay(id).hide();
+diff --git a/common/src/main/java/dev/vellum/mod/client/VellumScreens.java b/common/src/main/java/dev/vellum/mod/client/VellumScreens.java
+index 641ec03edb8671b34139663fe7c261026bfd6ff2..4d75180a75886f14dbd99e92c223dee9d12e9d1f 100644
+--- a/common/src/main/java/dev/vellum/mod/client/VellumScreens.java
++++ b/common/src/main/java/dev/vellum/mod/client/VellumScreens.java
+@@ -71,6 +71,13 @@ public final class VellumScreens {
+         return show(new VellumScreen("", html, -1), data == null ? null : data.toString());
+     }
+ 
++    /** Like openInline, for consented server HTML with an external transport, not a local mod's page. */
++    public static VellumScreen openRemote(String html, JsonElement data) {
++        VellumScreen screen = new VellumScreen("", null, -1);
++        screen.driver().remoteHtml(html);
++        return show(screen, data.toString());
++    }
++
+     /**
+      * Shows {@code url} as the screen of every menu of {@code type}. Call during client setup, before the game
+      * finishes loading (both loaders register menu screens once).
 diff --git a/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java b/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java
 index a1b5adc5e1360227c81cc5d4ed74e769b9239aa1..e9617e421716fd8a041ff06a58668718fa86192c 100644
 --- a/common/src/main/java/dev/vellum/mod/client/render/McCanvas.java
@@ -195,19 +262,19 @@ index ba9f55e61b2f95af7a17e0f5798253d1844a31cb..077dbbb398bf7d48cbdf75c8a00eb208
 -loaderAttributeOn('includeInternal', 'modCompileClasspath')
 +loaderAttributeOn('modCompileClasspath')
 diff --git a/fabric/src/main/resources/fabric.mod.json b/fabric/src/main/resources/fabric.mod.json
-index 0f9cfd365070d7bd953c02c9ac103106eeb64a90..d44f351270fa54e921b783d3f934b86c12171742 100644
+index 0f9cfd365070d7bd953c02c9ac103106eeb64a90..889544b300cc2b2c4301883ed9577234d44e1b90 100644
 --- a/fabric/src/main/resources/fabric.mod.json
 +++ b/fabric/src/main/resources/fabric.mod.json
 @@ -1,6 +1,7 @@
  {
      "schemaVersion": 1,
      "id": "${mod_id}",
-+    "provides": ["vellum_twilight", "vellum_local_slots"],
++    "provides": ["vellum_twilight", "vellum_local_slots", "vellum_remote_html"],
      "version": "${version}",
      "name": "${mod_name}",
      "description": "${description}",
 diff --git a/gradle.properties b/gradle.properties
-index 3cc0966596b9df0faa836bb2abf4827d4d74f98f..98548dea8a412ad1dcd8923e279a187db7ddd8e6 100644
+index 3cc0966596b9df0faa836bb2abf4827d4d74f98f..a38e4447faa0f594d75d93ad18df6ee237232683 100644
 --- a/gradle.properties
 +++ b/gradle.properties
 @@ -3,16 +3,16 @@
@@ -215,7 +282,7 @@ index 3cc0966596b9df0faa836bb2abf4827d4d74f98f..98548dea8a412ad1dcd8923e279a187d
  
  # Project
 -version=0.10.1
-+version=0.10.1+twilight.3
++version=0.10.1+twilight.4
  group=dev.vellum
  # The toolchain of the version-independent modules (engine, rhino, preview).
 -java_version=25

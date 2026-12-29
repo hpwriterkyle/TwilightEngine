@@ -1,4 +1,4 @@
-ext.vellumJar = file('upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.3.jar')
+ext.vellumJar = file('upstream/vellum/fabric/versions/1.21.1/build/libs/vellum-fabric-1.21.1-0.10.1+twilight.4.jar')
 allprojects {
     group = 'dev.twilight'
     version = '0.5.0'
