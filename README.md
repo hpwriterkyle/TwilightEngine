@@ -91,9 +91,10 @@ Windows：Git、JDK 21（需要 javac），第一次构建需要联网。以下�
 .\build.ps1
 ```
 
-- [独立分叉](upstream/vellum-1.21.1.patch)：本地 Git 仓库 `upstream/vellum`，分支 `twilight/1.21.1`，历史基线 `2c2e99b3215d422815b282e78855449a92d652b9`，远程 `upstream` 指向 MaxLeiter/vellum。局部槽位支持基于 `df77e1d`，完整改动见随附补丁。本仓库只保存补丁，构建时恢复独立源码。版本 `0.10.1+twilight.4` 保留 `vellum` 模组 ID，额外提供 `vellum_twilight`、`vellum_local_slots` 和 `vellum_remote_html`，供 Loader 区分官方包和旧分叉。新接口 `VellumHud.unregister` 释放动态 HUD 和缓存数据。
-- 首次缺少分叉目录时，脚本会克隆固定上游版本并应用 [分叉补丁](upstream/vellum-1.21.1.patch)。已有目录不会被重置。从旧版构建目录升级时，请先备份并重命名 `upstream/vellum`，再运行脚本恢复新版分叉。若单独维护分叉，请在提交后将项目补丁一起更新：`git -C upstream/vellum diff --output=../vellum-1.21.1.patch --binary --full-index 2c2e99b3215d422815b282e78855449a92d652b9 HEAD`。
-- 也可手工分两次运行：`./gradlew -p upstream/vellum --configure-on-demand :fabric:1.21.1:remapJar`，然后 `./gradlew distribution`。第二步从本地读取独立 JAR，构建 `protocol`、`fabric`、`bukkit`、`example`，执行测试并生成 `build/distributions` 下的 ZIP。分叉修改版本时同步更新 `build.gradle`、`samples/build.gradle` 和 `fabric.mod.json`。
+- [hpwriterkyle/vellum](https://github.com/hpwriterkyle/vellum/tree/twilight/1.21.1) 是独立维护的 Fabric 1.21.1 分叉。构建固定到 [9226512](https://github.com/hpwriterkyle/vellum/commit/92265129a61a3a713824e64f135f071dffa959a4)（`0.10.1+twilight.4`），不跟随分支最新提交。该版本包含动态 HUD 释放、容器局部槽位和服务端 HTML 接口，详见 [TWILIGHT.md](https://github.com/hpwriterkyle/vellum/blob/92265129a61a3a713824e64f135f071dffa959a4/TWILIGHT.md)。
+- 首次构建自动克隆到 `upstream/vellum`，检出固定提交（分离 HEAD）。`origin` 指向自己的分叉，`upstream` 指向 `MaxLeiter/vellum`。已有目录不会被重置；从 `+twilight.3` 升级时，先将旧目录备份到项目外，再运行脚本。旧的[补丁快照](upstream/vellum-1.21.1.patch)仅记录从上游 `2c2e99b` 到 `+twilight.4` 的改动，不要重复应用。
+- 本地开发分叉：在 `upstream/vellum` 中切换到 `twilight/1.21.1` 或新建开发分支，使用 `./build.ps1 -LocalVellum` 测试未提交的修改。此开关仅跳过提交和工作区校验，仍要求对应版本。升级依赖时先推送分叉，再修改 `build.ps1` 中的 `$vellumRevision`。
+- 备好分叉源码后，也可手工分两次运行：`./gradlew -p upstream/vellum --configure-on-demand :fabric:1.21.1:remapJar`，然后 `./gradlew distribution`。第二步从本地读取独立 JAR，构建 `protocol`、`fabric`、`bukkit`、`example`，执行测试并生成 `build/distributions` 下的 ZIP。分叉修改版本时同步更新 `build.gradle`、`samples/build.gradle` 和 `fabric.mod.json`。
 - 后续建筑预览的扩展点是分叉的 1.21.1 `client/replaced/SceneContent.java` 和 `client/render/Scene.java`（构建后位于 `upstream/vellum/common/versions/1.21.1/src/main/java/dev/vellum/mod/`），当前前者的 `paint` 仍为空。
 
 ## 验证
