@@ -24,19 +24,21 @@ class ModuleRegistryTest {
     @BeforeEach void setup() {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(owner.isEnabled()).thenReturn(true);
+        peer.setEnabled(true);
+        assertEquals(Frame.Type.HELLO, sent.removeFirst().type());
         versions.addProperty("shop", 1); versions.addProperty("quest", 2);
     }
     void offer() { peer.receive(new Frame(MODULES, 0, "", versions).encode()); }
     void input(long id, String name) { peer.receive(new Frame(EVENT, id, name, new JsonObject()).encode()); }
-    void consent() { peer.receive(Frame.control(READY, 0).encode()); offer(); }
+    void handshake() { peer.receive(Frame.control(READY, 0).encode()); offer(); }
 
-    @Test void consentVersionAndOwnerAreIndependentOfHtmlSessions() {
+    @Test void handshakeVersionAndOwnerAreIndependentOfHtmlSessions() {
         var shop = registry.register(owner, "shop", 1, Map.of("buy", (p,d) -> events.add("buy")),
                 p -> events.add("open"), p -> events.add("reset"));
         var old = registry.register(owner, "quest", 1, Map.of(), p -> fail(), p -> fail());
         assertThrows(IllegalStateException.class, () -> registry.register(owner,"shop",1,Map.of(),p->{},p->{}));
         offer(); input(1,"buy"); assertFalse(shop.ready(player)); assertTrue(sent.isEmpty());
-        consent(); offer(); assertTrue(shop.ready(player)); assertFalse(old.ready(player));
+        handshake(); offer(); assertTrue(shop.ready(player)); assertFalse(old.ready(player));
         assertEquals(1, sent.size()); long id = sent.getFirst().session();
         old.close();
         Plugin other = mock(Plugin.class); when(other.isEnabled()).thenReturn(true);
@@ -59,8 +61,8 @@ class ModuleRegistryTest {
 
     @Test void disabledEvenUnderFloodAndOldIdsCannotBeReused() {
         var shop = registry.register(owner, "shop", 1, Map.of("buy", (p,d) -> events.add("buy")), p->{}, p->events.add("reset"));
-        consent(); long first = sent.getLast().session();
-        peer.receive(Frame.control(DISABLE, 0).encode()); consent();
+        handshake(); long first = sent.getLast().session();
+        peer.receive(Frame.control(DISABLE, 0).encode()); handshake();
         long next = sent.getLast().session(); assertNotEquals(first, next);
         input(first, "buy"); assertEquals(List.of("reset"), events);
         for (int i = 0; i < 50; i++) input(next, "buy");
@@ -75,7 +77,7 @@ class ModuleRegistryTest {
         java.nio.file.Files.writeString(file, "<main id=store>v1</main>");
         var module = registry.registerHtml(owner, "shop", 1, Map.of("buy", (p,d) -> events.add("buy")),
                 p -> events.add("ready"), p -> events.add("reset"), Set.of("store"));
-        consent(); assertTrue(sent.isEmpty());
+        handshake(); assertTrue(sent.isEmpty());
         peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
         assertEquals(ATTACH, sent.getFirst().type());
         long id = sent.getFirst().session();
@@ -94,13 +96,50 @@ class ModuleRegistryTest {
         peer.disconnect(); assertFalse(module.ready(player)); assertEquals("reset", events.getLast());
     }
 
+    @Test void serverSwitchRequiresFreshHtmlNegotiationAndRejectsOldActions(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        when(owner.getDataFolder()).thenReturn(dir.toFile());
+        var file = java.nio.file.Files.createDirectories(dir.resolve("ui")).resolve("store.html");
+        java.nio.file.Files.writeString(file, "<main id=store></main>");
+        var shop = registry.registerHtml(owner, "shop", 1, Map.of("buy", (p,d) -> events.add("buy")),
+                p -> events.add("ready"), p -> events.add("reset"), Set.of("store"));
+        peer.receive(Frame.control(READY, 0).encode());
+        peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
+        offer();
+        long old = sent.getFirst().session();
+        input(old, "twilight.ready");
+        assertTrue(shop.ready(player));
+        peer.setEnabled(false);
+        assertFalse(shop.ready(player));
+        assertEquals(DISABLE, sent.getLast().type());
+        sent.clear();
+        handshake();
+        peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
+        input(old, "buy");
+        assertFalse(peer.ready());
+        assertTrue(sent.isEmpty());
+
+        peer.setEnabled(true);
+        assertEquals(HELLO, sent.removeFirst().type());
+        handshake();
+        assertTrue(sent.isEmpty()); // the old HTML capability must not survive
+        peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
+        long fresh = sent.getFirst().session();
+        assertNotEquals(old, fresh);
+        input(old, "twilight.ready");
+        assertFalse(shop.ready(player));
+        input(fresh, "twilight.ready");
+        input(old, "buy");
+        input(fresh, "buy");
+        assertEquals(List.of("ready", "reset", "ready", "buy"), events);
+    }
+
     @Test void brokenInitialTemplateCanRecoverWithoutRestart(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
         when(owner.getDataFolder()).thenReturn(dir.toFile());
         when(owner.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
         var file = java.nio.file.Files.createDirectories(dir.resolve("ui")).resolve("store.html");
         java.nio.file.Files.writeString(file, "<div id=store></div><div id=store></div>");
         var module = registry.registerHtml(owner, "shop", 1, Map.of(), p -> {}, p -> {}, Set.of("store"));
-        consent(); peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
+        handshake(); peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
         assertTrue(sent.isEmpty()); assertFalse(module.ready(player));
         java.nio.file.Files.writeString(file, "<main id=store>fixed</main>");
         registry.reloadHtml();

@@ -1,0 +1,2 @@
+# Automatically negotiate UI for compatible clients. /twui server on|off updates this setting.
+ui-enabled: true

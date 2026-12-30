@@ -1,6 +1,6 @@
 # KrSkill Keybinds（Fabric 1.21.1）
 
-这是 KrSkill 自定义技能触发器的客户端按键模组。它注册 R、T、G、H、V、Q、F 七个默认按键，通过 TwilightEngine 0.5.0 的 `krskill` 模块触发对应技能。请安装配套的 KrSkill 双端和引擎，执行 `/twui on`。构建及安装以 [扩展说明](../../../README.md) 为准。
+这是 KrSkill 自定义技能触发器的客户端按键模组。它注册 R、T、G、H、V、Q、F 七个默认按键，通过 TwilightEngine 0.6.0 的 `krskill` 模块触发对应技能。请安装配套的 KrSkill 双端和引擎，服务器开启 UI 时自动连接。构建及安装以 [扩展说明](../../../README.md) 为准。
 
 安装后打开 Minecraft：
 

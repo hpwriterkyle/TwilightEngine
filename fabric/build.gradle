@@ -45,6 +45,7 @@ def preparePack = tasks.register('prepareSmokePack', Copy) {
 tasks.register('runSmokeClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
     dependsOn preparePack
     mods.from(remapProbe)
+    if (project.hasProperty('smokePlayer')) jvmArgs.add('-Dtwilight.smoke.player=true')
     if (project.hasProperty('smokeTarget')) jvmArgs.add('-Dtwilight.smoke.target=true')
     if (project.hasProperty('smokeLargeJob')) jvmArgs.add('-Dtwilight.smoke.largeJob=true')
     if (project.hasProperty('smokeSamples')) {

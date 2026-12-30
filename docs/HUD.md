@@ -2,7 +2,7 @@
 
 ## 直接试用
 
-1. 安装两个客户端模组，进入世界，用 `/twui hud all on` 开启默认的本地 HTML 状态栏。它与服务器授权和 `/tprofile` 独立，单人也能用。
+1. 安装两个客户端模组，进入世界。多人服需要 `twilight.admin`（默认 OP），单人需开启作弊。用 `/twui hud all on` 开启默认的本地 HTML 状态栏。它与自动连接的服务器 UI 和 `/tprofile` 独立。
 2. 将安装包中的 `examples/TwilightDock` 整个文件夹放进客户端 `resourcepacks/`，在游戏中启用。这个示例只提供左上角九宫格工具盘，所以即使开启 `all`，其余四个组件也会保留原版。滚轮、数字键、副手和物品使用不变。
 3. 编辑这个资源包的 `assets/twilight/twilight/player.html`，用 F3+T 重载。移除或停用资源包即可回到默认主题。0.1.x 的 `experience.html` 已合并到此文件，原有自定义经验条请迁移到 `#xp-track`。
 
@@ -10,7 +10,7 @@
 
 `/twui hud <health|food|armor|hotbar|xp|all> [on|off]`。不指定 `on/off` 时切换；`all` 在全部开启时切换为全部关闭，否则全部开启。`/twui xp` 是 `/twui hud xp` 的简写。设置只在当前连接有效。
 
-- `/twui hud all off`：恢复全部原版组件。`/twui off` **只**关闭服务端的远程页面和 HUD。
+- `/twui hud all off`：恢复全部原版组件。`/twui off` **只**关闭管理员自己本次连接的远程页面、HUD 和模块。
 - `/twui hud health on` 与 `/twui hud food off` 可组合使用。原版经验等级、氧气、跳跃条、坐骑生命、副手及攻击指示器不在替换范围内。
 - 旁观模式、非玩家视角、F1 隐藏时不接管本地状态栏。创造模式只接管快捷栏。坐骑有生命条时不画饥饿条，可跳跃坐骑上不画经验条。
 

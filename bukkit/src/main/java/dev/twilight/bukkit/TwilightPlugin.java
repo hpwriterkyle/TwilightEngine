@@ -20,9 +20,18 @@ import java.util.logging.Level;
 
 public final class TwilightPlugin extends JavaPlugin implements Listener, TwilightUi {
     private ModuleRegistry modules;
+    private UiCommand uiCommand;
     private final Map<UUID, Peer> connections = new HashMap<>();
 
     @Override public void onEnable() {
+        saveDefaultConfig();
+        uiCommand = new UiCommand(connections, getConfig().getBoolean("ui-enabled", true), enabled -> {
+            getConfig().set("ui-enabled", enabled);
+            saveConfig();
+        });
+        var command = Objects.requireNonNull(getCommand("twui"));
+        command.setExecutor(uiCommand);
+        command.setTabCompleter(uiCommand);
         var server = getServer();
         var messenger = server.getMessenger();
         messenger.registerOutgoingPluginChannel(this, Frame.CHANNEL);
@@ -49,7 +58,7 @@ public final class TwilightPlugin extends JavaPlugin implements Listener, Twilig
         java.util.function.Consumer<byte[]> send = bytes -> player.sendPluginMessage(this, Frame.CHANNEL, bytes);
         Peer peer = new Peer(send, modules.new Link(player, send));
         connections.put(player.getUniqueId(), peer);
-        player.sendPluginMessage(this, Frame.CHANNEL, Frame.control(Frame.Type.HELLO, 0).encode());
+        peer.setEnabled(uiCommand.enabled());
     }
 
     @EventHandler public void registered(PlayerRegisterChannelEvent event) {

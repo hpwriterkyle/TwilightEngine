@@ -12,6 +12,7 @@ class FrameTest {
     @Test void roundTrip() {
         for (Frame.Type type : Frame.Type.values()) {
             Frame message = switch (type) {
+                case HUD_CONTROL -> Frame.hudControl("all", "on");
                 case HELLO, READY, DISABLE, HTML_CAPABLE -> Frame.control(type, 0);
                 case HTML_SCREEN, HTML_HUD -> new HtmlTransfer("<main>同步</main>").offer(type, 1, "demo:news", 2);
                 case HTML_GET, HTML_READY, HTML_FAILED, HTML_SHOW -> new Frame(type, 1, "a".repeat(64), new JsonObject());
@@ -26,6 +27,15 @@ class FrameTest {
             };
             assertEquals(message, Frame.decode(message.encode()));
         }
+    }
+    @Test void hudControlsHaveNoFreeFormCommandsOrViewIds() {
+        for (String part : Frame.HUD_TARGETS) for (String mode : new String[]{"on", "off", "toggle"}) {
+            Frame control = Frame.hudControl(part, mode);
+            assertEquals(control, Frame.decode(control.encode()));
+        }
+        assertThrows(IllegalArgumentException.class, () -> Frame.hudControl("chat", "on"));
+        assertThrows(IllegalArgumentException.class, () -> Frame.hudControl("xp", "on; other"));
+        assertThrows(IllegalArgumentException.class, () -> new Frame(Frame.Type.HUD_CONTROL, 1, "xp", Frame.hudControl("xp", "on").data()));
     }
     @Test void rejectsInvalidMessages() {
         String ok = new String(Frame.control(Frame.Type.READY,0).encode(), StandardCharsets.UTF_8);

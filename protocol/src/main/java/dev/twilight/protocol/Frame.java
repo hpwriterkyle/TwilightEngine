@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /** Plugin messages carry exactly one UTF-8 JSON object, without an extra length prefix. */
@@ -17,15 +18,20 @@ public record Frame(Type type, long session, String key, JsonObject data) {
     private static final Pattern PAGE = Pattern.compile("[a-z][a-z0-9_-]{0,31}:[a-z0-9_-]{1,48}(/[a-z0-9_-]{1,48}){0,3}");
     private static final Pattern ACTION = Pattern.compile("[a-z][a-z0-9_.-]{0,47}");
 
-    public enum Type { HELLO, READY, DISABLE, SCREEN, HUD, UPDATE, ACTION, CLOSE, MODULES, ATTACH, DETACH, EVENT, STATE, PART,
+    public static final List<String> HUD_TARGETS = List.of("all", "health", "food", "armor", "hotbar", "xp");
+
+    public enum Type { HELLO, READY, DISABLE, HUD_CONTROL, SCREEN, HUD, UPDATE, ACTION, CLOSE, MODULES, ATTACH, DETACH, EVENT, STATE, PART,
         HTML_CAPABLE, HTML_SCREEN, HTML_HUD, HTML_GET, HTML_PART, HTML_READY, HTML_FAILED, HTML_SHOW }
 
     public Frame {
         if (type == null || key == null || data == null || session < 0) throw invalid();
         boolean handshake = type == Type.HELLO || type == Type.READY || type == Type.DISABLE || type == Type.MODULES
-                || type == Type.HTML_CAPABLE;
+                || type == Type.HTML_CAPABLE || type == Type.HUD_CONTROL;
         if (handshake != (session == 0)) throw invalid();
         boolean valid = switch (type) {
+            case HUD_CONTROL -> HUD_TARGETS.contains(key) && data.size() == 1
+                    && data.has("mode") && data.get("mode").isJsonPrimitive()
+                    && List.of("on", "off", "toggle").contains(data.get("mode").getAsString());
             case SCREEN, HUD -> PAGE.matcher(key).matches();
             case HTML_SCREEN, HTML_HUD -> PAGE.matcher(key).matches() && HtmlTransfer.validOffer(data);
             case HTML_GET, HTML_READY, HTML_FAILED -> HtmlTransfer.validHash(key) && data.size() == 0;
@@ -46,6 +52,13 @@ public record Frame(Type type, long session, String key, JsonObject data) {
     private static boolean validVersion(JsonElement value) {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
                 && value.getAsString().matches("[1-9][0-9]{0,8}");
+    }
+
+    /** A closed set of switches, never a command string to execute on the client. */
+    public static Frame hudControl(String part, String mode) {
+        JsonObject data = new JsonObject();
+        data.addProperty("mode", mode);
+        return new Frame(Type.HUD_CONTROL, 0, part, data);
     }
 
     public static Frame control(Type type, long id) { return new Frame(type, id, "", new JsonObject()); }

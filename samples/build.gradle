@@ -85,14 +85,14 @@ def sampleUi = copySpec {
 // Optional editable copy for the server, not a client resource pack.
 tasks.register('sampleUiPack', Zip) {
     dependsOn 'test'
-    archiveFileName = 'TwilightServerUI-0.5.0-mc1.21.1.zip'
+    archiveFileName = 'TwilightServerUI-0.6.0-mc1.21.1.zip'
     destinationDirectory = file('../build/distributions')
     with sampleUi
 }
 
 tasks.register('sampleDistribution', Zip) {
     dependsOn 'verifySampleJars', 'sampleUiPack'
-    archiveFileName = 'TwilightSamples-0.5.0-mc1.21.1.zip'
+    archiveFileName = 'TwilightSamples-0.6.0-mc1.21.1.zip'
     destinationDirectory = file('../build/distributions')
     from 'build/twilight-samples'
     from 'README.md'

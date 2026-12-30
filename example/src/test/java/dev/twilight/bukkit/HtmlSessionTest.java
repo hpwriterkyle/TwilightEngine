@@ -17,6 +17,8 @@ class HtmlSessionTest {
 
     @BeforeEach void connect() {
         when(owner.isEnabled()).thenReturn(true);
+        peer.setEnabled(true);
+        assertEquals(Frame.Type.HELLO, sent.removeFirst().type());
         peer.receive(Frame.control(HTML_CAPABLE, 0).encode());
         peer.receive(Frame.control(READY, 0).encode());
         assertFalse(peer.supportsHtml());

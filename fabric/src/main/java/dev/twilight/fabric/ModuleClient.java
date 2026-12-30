@@ -34,6 +34,8 @@ public final class ModuleClient {
         return ext;
     }
 
+    public static boolean htmlAllowed() { return maxHtml > 0; }
+
     public static String template(String module, String key) {
         Extension ext = installed.get(module);
         return ext == null || !ext.active() ? null : ext.html.get(key);

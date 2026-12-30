@@ -44,7 +44,13 @@ try {
         & .\gradlew.bat -p samples sampleDistribution
         if ($LASTEXITCODE) { throw 'Failed to build optional samples. See samples/README.md for dependencies.' }
     }
-    Get-ChildItem -Path 'build/distributions' -Filter '*.zip' | Select-Object FullName, Length
+    # Do not suggest old builds left in the distribution directory for deployment.
+    $version = (Select-String -LiteralPath 'bukkit/build/resources/main/plugin.yml' -Pattern "^version: '([^']+)'$").Matches[0].Groups[1].Value
+    $packages = @('TwilightEngine')
+    if ($Samples) { $packages += @('TwilightSamples', 'TwilightServerUI') }
+    foreach ($package in $packages) {
+        Get-Item -LiteralPath "build/distributions/${package}-${version}-mc1.21.1.zip" | Select-Object FullName, Length
+    }
 } finally {
     $env:JAVA_HOME = $originalJavaHome
     Pop-Location

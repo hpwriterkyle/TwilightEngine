@@ -63,6 +63,8 @@ class ProfileFlowTest implements Host {
         when(player.getName()).thenReturn("Explorer");
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.hasPermission("twilight.profile.open")).thenReturn(true);
+        peer.setEnabled(true);
+        assertEquals(Frame.Type.HELLO, outbound.removeFirst().type());
         peer.receive(Frame.control(Type.READY, 0).encode());
     }
     @AfterEach void disposePage() { if (doc != null) doc.close(); }

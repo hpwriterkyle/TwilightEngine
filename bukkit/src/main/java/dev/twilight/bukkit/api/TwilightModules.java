@@ -18,7 +18,7 @@ public interface TwilightModules {
                           Consumer<Player> onReady, Consumer<Player> onReset, Set<String> templates);
 
     interface Endpoint extends AutoCloseable {
-        /** Consent and matching version, not a permission check. */
+        /** Active connection and matching version, not a permission check. */
         boolean ready(Player player);
         /** Returns false for unavailable peers or snapshots exceeding 4 MiB. */
         boolean publish(Player player, String topic, JsonObject snapshot);

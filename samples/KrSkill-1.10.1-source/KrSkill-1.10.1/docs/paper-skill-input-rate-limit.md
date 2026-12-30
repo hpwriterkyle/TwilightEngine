@@ -1,6 +1,6 @@
 # KrSkill：Paper 技能输入与限流
 
-双端均使用 TwilightEngine 0.5.0 和配套 KrSkill 扩展，重新连接后执行 `/twui on`。
+双端均使用 TwilightEngine 0.6.0 和配套 KrSkill 扩展，服务端开启 UI 后自动连接。
 
 ## 根因
 

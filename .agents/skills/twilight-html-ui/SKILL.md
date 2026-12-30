@@ -23,4 +23,6 @@ description: 为本仓库的 Minecraft 1.21.1 TwilightEngine 制作或修改 Vel
 
 ## 验收
 
-有 JDK 21 与配套 Vellum 时，在仓库根运行 `./gradlew.bat :bukkit:test :example:test :fabric:test`；改样例模板运行 `./gradlew.bat -p samples test`。完整构建用 `./build.ps1 -Samples`，依赖见样例说明。部署到已有服务器需修改数据目录副本，更新 JAR 不会覆盖它。交付时说明目标路径、前置条件和实际验证结果；没有真实客户端与服务器联调时不要声称已联调。只在用户指定的测试服执行 `/twpage reload`，客户端在可信连接 `/twui on` 后检查打开、点击、关闭、撤销授权和缺失依赖时的行为。
+有 JDK 21 与配套 Vellum 时，在仓库根运行 `./gradlew.bat :bukkit:test :example:test :fabric:test`；改样例模板运行 `./gradlew.bat -p samples test`。完整构建用 `./build.ps1 -Samples`，依赖见样例说明。部署到已有服务器需修改数据目录副本，更新 JAR 不会覆盖它。交付时说明目标路径、前置条件和实际验证结果；没有真实客户端与服务器联调时不要声称已联调。只在用户指定的测试服执行 `/twpage reload`。
+
+0.6.0 的兼容客户端在服务器开启 UI 时自动握手。用普通玩家直接执行 `/twpage open welcome` 验证，检查点击、关闭、断线重连及缺失依赖时的降级。不提示玩家手动授权；`/twui` 系列仅供 `twilight.admin`（默认 OP）管理。若直传不可用，核对双端版本、服务端 `ui-enabled` 和客户端 `client.serverPages`。

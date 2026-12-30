@@ -27,7 +27,7 @@ public interface TwilightUi {
 
     boolean ready(Player player);
 
-    /** The player has opted in and their client supports cached server templates. */
+    /** The client is ready and allows cached server templates. */
     default boolean supportsHtml(Player player) { return false; }
 
     /** Each player can have one screen and one HUD; opening a layer replaces only that layer. */

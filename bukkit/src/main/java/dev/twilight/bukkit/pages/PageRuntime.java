@@ -94,7 +94,7 @@ public final class PageRuntime implements TwilightPages, Listener, CommandExecut
     @Override public boolean open(Player player, String id) {
         Template page = catalog == null ? null : catalog.pages().get(id);
         if (page == null || !allowed(player, page.permission())) { player.sendMessage("页面不存在或无权访问。"); return false; }
-        if (!ui.supportsHtml(player)) { player.sendMessage("请确认客户端支持服务端 HTML，并使用 /twui on。"); return false; }
+        if (!ui.supportsHtml(player)) { player.sendMessage("页面暂不可用，请检查服务器 UI 开关、客户端版本和 Vellum 的服务端页面设置。"); return false; }
         var view = new View(player, page);
         Map<String, TwilightUi.Action> actions = new HashMap<>();
         page.buttons().forEach((name, button) -> actions.put(name, (session, ignored) -> view.click(name, button)));

@@ -46,7 +46,7 @@ public final class TrMenuOverlay {
         });
     }
     static void tick(Minecraft client) {
-        if (!channel.active() || VellumConfig.CLIENT_SERVER_PAGES.get() == VellumConfig.ServerPages.BLOCK
+        if (!channel.active() || !ModuleClient.htmlAllowed() || VellumConfig.CLIENT_SERVER_PAGES.get() == VellumConfig.ServerPages.BLOCK
                 || !(client.screen instanceof ContainerScreen chest) || chest.getClass() != ContainerScreen.class || client.player == null
                 || client.player.containerMenu != chest.getMenu()) { leave(); return; }
         if (current == chest) return;

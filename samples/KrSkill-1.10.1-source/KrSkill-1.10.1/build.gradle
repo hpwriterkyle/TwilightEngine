@@ -15,7 +15,7 @@ dependencies {
     def api = 'org.spigotmc:spigot-api:1.21.1-R0.1-SNAPSHOT'
     rogueContractsCompileOnly api
     def hooks = rogue.isFile() ? files(rogue) : sourceSets.rogueContracts.output
-    def plugins = files(findProperty('twilightBukkit') ?: '../../../bukkit/build/libs/TwilightEngine-Bukkit-0.5.0.jar',
+    def plugins = files(findProperty('twilightBukkit') ?: '../../../bukkit/build/libs/TwilightEngine-Bukkit-0.6.0.jar',
                         findProperty('mythicJar') ?: downloads + 'MythicMobs-5.13.0.jar',
                         findProperty('attributeJar') ?: downloads + 'AttributePlus-3.3.3.5.jar')
     compileOnly api, plugins, hooks

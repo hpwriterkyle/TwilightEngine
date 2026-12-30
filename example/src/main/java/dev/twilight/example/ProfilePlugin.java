@@ -14,7 +14,7 @@ public final class ProfilePlugin extends JavaPlugin {
         Objects.requireNonNull(getCommand("tprofile")).setExecutor((sender, command, label, args) -> {
             if (!(sender instanceof Player player)) { sender.sendMessage("请在游戏中执行。"); return true; }
             if (!ui.ready(player)) {
-                player.sendMessage("请安装 Twilight 客户端，并输入 /twui on 允许本次连接后重试。");
+                player.sendMessage("服务器界面未就绪，请确认已安装配套客户端，稍后重试或联系管理员。");
                 return true;
             }
             var profile = new ProfilePage(this, ui);

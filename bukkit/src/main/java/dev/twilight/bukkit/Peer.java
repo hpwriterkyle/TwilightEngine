@@ -18,11 +18,25 @@ final class Peer {
     private long nextId;
     private long window = System.nanoTime();
     private int received;
-    private boolean ready, htmlCapable;
+    private boolean offered, ready, htmlCapable;
 
     private final ModuleRegistry.Link modules;
     Peer(Consumer<byte[]> send) { this(send, null); }
     Peer(Consumer<byte[]> send, ModuleRegistry.Link modules) { this.send = send; this.modules = modules; }
+    void setEnabled(boolean enabled) {
+        checkThread();
+        if (enabled == offered && (!enabled || ready)) return;
+        offered = enabled;
+        if (!enabled) disconnect();
+        else { received = 0; window = System.nanoTime(); }
+        send.accept(Frame.control(enabled ? Type.HELLO : Type.DISABLE, 0).encode());
+    }
+
+    void hud(String part, String mode) {
+        checkThread();
+        send.accept(Frame.hudControl(part, mode).encode());
+    }
+
     boolean ready() { return ready; }
     boolean supportsHtml() { return ready && htmlCapable; }
 
@@ -49,9 +63,11 @@ final class Peer {
 
     void receive(byte[] bytes) {
         checkThread();
+        // An unsolicited READY cannot override a server or administrator switch.
+        if (!offered) return;
         long now = System.nanoTime();
         if (now - window >= 1_000_000_000L) { window = now; received = 0; }
-        // Even when the action budget is exhausted, the player must be able to revoke consent.
+        // Even when the action budget is exhausted, the client must be able to disconnect.
         if (++received > 32 && !Arrays.equals(bytes, DISABLE)) return;
         Frame frame;
         try { frame = Frame.decode(bytes); }

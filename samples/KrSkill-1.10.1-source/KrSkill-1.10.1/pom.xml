@@ -26,7 +26,7 @@
     </repositories>
 
     <dependencies>
-        <dependency><groupId>dev.twilight</groupId><artifactId>TwilightEngine-Bukkit</artifactId><version>0.5.0</version><scope>system</scope><systemPath>${project.basedir}/../../../bukkit/build/libs/TwilightEngine-Bukkit-0.5.0.jar</systemPath></dependency>
+        <dependency><groupId>dev.twilight</groupId><artifactId>TwilightEngine-Bukkit</artifactId><version>0.6.0</version><scope>system</scope><systemPath>${project.basedir}/../../../bukkit/build/libs/TwilightEngine-Bukkit-0.6.0.jar</systemPath></dependency>
         <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.14.2</version><scope>test</scope></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.2</version><scope>test</scope></dependency>
         <dependency><groupId>cn.kr</groupId><artifactId>KrRogue</artifactId><version>2.3.0</version><scope>system</scope><systemPath>${krrogue.jar}</systemPath></dependency>

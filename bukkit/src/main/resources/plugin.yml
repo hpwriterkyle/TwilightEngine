@@ -5,9 +5,17 @@ api-version: '1.21'
 description: HTML screen and HUD sessions for Twilight clients
 softdepend: [PlaceholderAPI, TrMenu]
 commands:
+  twui:
+    description: 管理 Twilight 界面与 HUD
+    usage: /twui <on|off|server on|off|xp|hud <all|health|food|armor|hotbar|xp> [on|off]>
+    permission: twilight.admin
+    permission-message: 你没有管理 Twilight 界面的权限。
   twpage:
     description: 打开或重载 Twilight HTML 页面
     usage: /twpage open <id> | /twpage reload
 permissions:
+  twilight.admin:
+    description: 管理服务器 UI，调试自己的界面和 HUD
+    default: op
   twilight.pages.reload:
     default: op

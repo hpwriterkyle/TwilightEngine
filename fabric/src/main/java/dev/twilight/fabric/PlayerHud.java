@@ -19,6 +19,7 @@ import net.minecraft.world.level.GameType;
 import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
+import java.util.Locale;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 
 /** Local-only, drawn inside vanilla's HUD pass, not on the remote plugin overlay channel. */
@@ -58,11 +59,20 @@ public final class PlayerHud implements DocumentDriver.Owner {
     }
 
     private int change(FabricClientCommandSource source, EnumSet<Part> parts, boolean on) {
+        source.sendFeedback(Component.literal("[Twilight] " + change(parts, on)));
+        return 1;
+    }
+
+    String control(String target, String mode) {
+        var parts = target.equals("all") ? EnumSet.allOf(Part.class) : EnumSet.of(Part.valueOf(target.toUpperCase(Locale.ROOT)));
+        return change(parts, mode.equals("toggle") ? !enabled.containsAll(parts) : mode.equals("on"));
+    }
+
+    private String change(EnumSet<Part> parts, boolean on) {
         if (on) enabled.addAll(parts); else enabled.removeAll(parts);
         dirty = true;
         if (enabled.isEmpty()) reset();
-        source.sendFeedback(Component.literal("[Twilight] 本地 HTML HUD：" + (enabled.isEmpty() ? "已恢复原版" : enabled)));
-        return 1;
+        return "本地 HTML HUD：" + (enabled.isEmpty() ? "已恢复原版" : enabled);
     }
 
     void reset() {

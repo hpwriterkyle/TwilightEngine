@@ -68,7 +68,7 @@ public final class HtmlSurface implements AutoCloseable {
         ready = false;
         if (remote != null) {
             String source = remote.get();
-            if (source == null || source.length() > VellumConfig.CLIENT_MAX_INLINE_HTML.get()
+            if (!ModuleClient.htmlAllowed() || source == null || source.length() > VellumConfig.CLIENT_MAX_INLINE_HTML.get()
                     || VellumConfig.CLIENT_SERVER_PAGES.get() == VellumConfig.ServerPages.BLOCK) {
                 close(); return false;
             }

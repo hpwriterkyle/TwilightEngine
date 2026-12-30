@@ -40,10 +40,12 @@ class ModuleClientTest {
         var attach = new Frame(ATTACH, 45, "books", version);
         try {
             ModuleClient.connect(sent::add);
+            assertFalse(ModuleClient.htmlAllowed());
             assertFalse(sent.getFirst().data().has("books"));
             ModuleClient.receive(attach); assertFalse(endpoint.active());
             ModuleClient.disconnect(); sent.clear();
             ModuleClient.connect(sent::add, 40000);
+            assertTrue(ModuleClient.htmlAllowed());
             assertTrue(sent.getFirst().data().has("books"));
             ModuleClient.receive(attach);
             var bundle = new JsonObject(); bundle.addProperty("cover", "front");
@@ -61,6 +63,7 @@ class ModuleClientTest {
             assertEquals("next", ModuleClient.template("books", "body"));
             assertEquals(2, sent.size());
         } finally { ModuleClient.disconnect(); }
+        assertFalse(ModuleClient.htmlAllowed());
         assertNull(ModuleClient.template("books", "body"));
         assertFalse(endpoint.active());
     }

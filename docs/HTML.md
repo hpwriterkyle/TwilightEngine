@@ -1,6 +1,6 @@
 # TwilightEngine 服务端 HTML 制作手册
 
-适用 **Minecraft 1.21.1、当前源码构建的 TwilightEngine 双端、Vellum `0.10.1+twilight.4`**。旧 GitHub Release v0.5.0 没有这套功能，不能只换一个 JAR。服务端使用 Java 21，安装 Bukkit 引擎；客户端安装 Fabric API、Fabric 引擎和配套 Vellum。只有用到 KrForge / KrSkill 时才安装各自的双端扩展。
+适用 **Minecraft 1.21.1、TwilightEngine 0.6.0 双端、Vellum `0.10.1+twilight.4`**。旧 GitHub Release v0.5.0 没有这套功能，不能只换一个 JAR。服务端使用 Java 21，安装 Bukkit 引擎；客户端安装 Fabric API、Fabric 引擎和配套 Vellum。只有用到 KrForge / KrSkill 时才安装各自的双端扩展。
 
 | 想做什么 | 服务端编辑位置 | 谁处理交互 |
 |---|---|---|
@@ -12,7 +12,7 @@
 ## 服主快速开始
 
 1. 首次启动引擎生成 `pages/welcome.html`、`menus/trmenu/bridge.yml`、`menus/trmenu/example.html.disabled`。目录已存在时不会主动重铺示例。
-2. 玩家连接可信服务器，执行 `/twui on`，然后 `/twpage open welcome` 或 `/twwelcome`。不需要 TwilightProfile。`/twui off` 撤销授权；断线后需重新授权。`client.serverPages=block` 禁止服务端 HTML。
+2. 服务端 `plugins/TwilightEngine/config.yml` 默认 `ui-enabled: true`，兼容客户端进服自动连接。玩家直接执行 `/twpage open welcome` 或 `/twwelcome`，不需要 TwilightProfile 或管理权限。`/twui` 仅供 `twilight.admin`（默认 OP）管理。客户端 `client.serverPages=allow` 默认允许服务端 HTML 和页面脚本，`ask` 每次连接询问一次，`block` 拒绝。
 3. 用 UTF-8 编辑服务端文件，再执行 `/twpage reload`（默认 OP，权限 `twilight.pages.reload`）。只扫描目录顶层 `.html`。成功时关闭独立页面，重新打开查看；桥接重新匹配，已连接模块会收到发生变化的模板组。校验失败时查看报错路径，修复后重试，已加载配置不被错误文件替换。文件通过检查不代表布局、脚本、数据或真实槽位一定有效。
 4. 更新插件 JAR 不会覆盖服主已有的 `ui/*.html`。要恢复单个默认模板，先备份，再把该文件移出 `ui/`，重载时会从对应 Bukkit JAR 补齐。不要把服务端模板包放进客户端 `resourcepacks`，F3+T 不会重新读取服务器文件。
 
@@ -102,12 +102,12 @@ overrides:
   server_main: home.html
 ```
 
-重载后用 **TrMenu 原来的方式**打开菜单，不是 `/twpage open`。普通左、右键和 Shift 点击经当前窗口、绑定与版本复核后，交还 Minecraft 原生容器点击；Esc 或背包键退出。模板未匹配、未授权、反射不兼容、图标不明确、普通箱子或非箱型容器均不应被接管。不要在需要自由拖拽、数字键换位的库存菜单上启用此桥。覆盖不是权限边界，TrMenu 仍须校验实际点击。
+重载后用 **TrMenu 原来的方式**打开菜单，不是 `/twpage open`。普通左、右键和 Shift 点击经当前窗口、绑定与版本复核后，交还 Minecraft 原生容器点击；Esc 或背包键退出。模板未匹配、HTML 未启用、反射不兼容、图标不明确、普通箱子或非箱型容器均不应被接管。不要在需要自由拖拽、数字键换位的库存菜单上启用此桥。覆盖不是权限边界，TrMenu 仍须校验实际点击。
 
 ## KrForge 与 KrSkill
 
 六份模板由各自的 Bukkit 插件提供。`KrForge/ui/workshop.html` 是工坊；`KrSkill/ui/` 下 `jobs.html` 是职业和技能面板，`auto.html` 是自动攻击，`cursor.html` 是拖动图标，`skills.html` 是技能栏，`targets.html` 是目标 HUD。保留各文件与文件名相同的根 ID。它们是**原样下发的 Vellum HTML**，不经过 `tw-page` 编译；使用 `<item>`、`<slot>` 与宿主约定的 `data-action`，不要替换成上述声明属性。
 
-双端模块均为 v2。模板组只在获授权且模块版本匹配后同步；客户端整组接收后确认，断线或撤销即清空内存。模板变更时重发整组，不改动角色、物品、权限和交易逻辑。独立页则走 `openHtml` 本地缓存，不能在模板中写入密钥、私人数据。内联 CSS 和必要脚本，外部图片、字体等资源不会随模板自动分发。
+双端模块均为 v2。模板组只在 HTML 可用且模块版本匹配后同步；客户端整组接收后确认，断线或关闭 UI 即清空内存。模板变更时重发整组，不改动角色、物品、权限和交易逻辑。独立页则走 `openHtml` 本地缓存，不能在模板中写入密钥、私人数据。内联 CSS 和必要脚本，外部图片、字体等资源不会随模板自动分发。
 
-**验收顺序**：先用默认欢迎页确认双端授权，再用改过的标题验证重载；用无权限玩家验证按钮限制。工坊检查 Shift / 拖动与继承目标，技能检查 K 键、镶嵌、自动攻击和目标 HUD。桥接检查普通箱子不受影响、缺图标时显示原界面、换页后旧点击失效。最后测试 `/twui off` 和断线重连。
+**验收顺序**：先用默认欢迎页确认自动握手，再用改过的标题验证重载；用无权限玩家验证按钮限制。工坊检查 Shift / 拖动与继承目标，技能检查 K 键、镶嵌、自动攻击和目标 HUD。桥接检查普通箱子不受影响、缺图标时显示原界面、换页后旧点击失效。最后由管理员在隔离服测试 `/twui server off`、`/twui server on` 和断线重连。

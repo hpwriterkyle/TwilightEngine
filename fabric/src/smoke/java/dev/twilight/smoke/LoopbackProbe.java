@@ -8,7 +8,6 @@ import dev.vellum.mod.client.VellumAutomation;
 import dev.vellum.mod.client.VellumScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.Minecraft;
@@ -21,6 +20,7 @@ public final class LoopbackProbe implements ClientModInitializer {
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger("TwilightProbe");
     private static final ResourceLocation REMOTE = ResourceLocation.parse("twilight:remote");
     private static final String GROUP = System.getProperty("twilight.smoke.group", "");
+    private static final boolean PLAYER = Boolean.getBoolean("twilight.smoke.player");
     private static final boolean SAMPLES = Boolean.getBoolean("twilight.smoke.samples");
     private int stage, delay;
     private long deadline;
@@ -54,10 +54,19 @@ public final class LoopbackProbe implements ClientModInitializer {
                 if (Boolean.getBoolean("twilight.smoke.equipped") && (mc.player.getArmorValue() == 0
                         || mc.player.getInventory().getItem(0).isEmpty() || mc.player.getOffhandItem().isEmpty()
                         || mc.player.experienceLevel == 0)) return false;
-                command(mc, "twui hud all on");
-                command(mc, "twui on");
+                if (ClientCommandManager.getActiveDispatcher().getRoot().getChild("twui") != null)
+                    throw new AssertionError("Client shadowed the server command");
+                if (PLAYER) {
+                    if (mc.getConnection().getCommands().getRoot().getChild("twui") != null)
+                        throw new AssertionError("Player can see the admin command");
+                    mc.getConnection().sendCommand("twui off");
+                } else mc.getConnection().sendCommand("twui hud all on");
             }
             case 2 -> {
+                if (PLAYER) {
+                    mc.getConnection().sendCommand("tprofile");
+                    return true;
+                }
                 capture(mc, "local");
                 for (Part part : Part.values()) {
                     if (part == Part.ARMOR && mc.player.getArmorValue() == 0) continue;
@@ -98,7 +107,7 @@ public final class LoopbackProbe implements ClientModInitializer {
                 mc.reloadResourcePacks();
             }
             case 8 -> {
-                if (!layout.replaces(Part.HOTBAR) || !layout.replaces(Part.HEALTH)) throw new AssertionError("Reload");
+                if (!PLAYER && (!layout.replaces(Part.HOTBAR) || !layout.replaces(Part.HEALTH))) throw new AssertionError("Reload");
                 mc.setScreen(new ChatScreen(""));
             }
             case 9 -> {
@@ -113,27 +122,45 @@ public final class LoopbackProbe implements ClientModInitializer {
             case 11 -> {
                 if (VellumAutomation.hud(REMOTE).isPresent()) throw new AssertionError("Dismiss failed");
                 mc.setScreen(null);
-                command(mc, "twui hud food off");
+                if (PLAYER) { mc.getConnection().sendCommand("tprofile html"); return true; }
+                mc.getConnection().sendCommand("twui hud food off");
                 mc.gui.getChat().clearMessages(false);
             }
             case 12 -> {
+                if (PLAYER) {
+                    if (!(mc.screen instanceof VellumScreen)) return false;
+                    if (!VellumAutomation.screen().orElseThrow().click("#details")) throw new AssertionError("No server HTML");
+                    return true;
+                }
                 if (layout.replaces(Part.FOOD) || !layout.replaces(Part.HEALTH)) throw new AssertionError("Part toggle failed");
                 capture(mc, "mixed");
-                command(mc, "twui off");
-                command(mc, "twui hud all off");
+                mc.getConnection().sendCommand("twui off");
+                mc.getConnection().sendCommand("twui hud all off");
                 mc.gui.getChat().clearMessages(false);
             }
             case 13 -> {
+                if (PLAYER) {
+                    if (!VellumAutomation.screen().orElseThrow().exists("#back")) return false;
+                    mc.screen.onClose();
+                    mc.getConnection().sendCommand("twpage open welcome");
+                    return true;
+                }
                 if (PlayerHud.INSTANCE.enabled()) throw new AssertionError("Reset failed");
                 capture(mc, "vanilla");
                 var packs = mc.getResourcePackRepository();
                 packs.reload();
                 if (!packs.addPack("file/TwilightDock")) throw new AssertionError("Cannot select resource pack");
                 mc.reloadResourcePacks();
-                command(mc, "twui hud all on");
+                mc.getConnection().sendCommand("twui hud all on");
                 mc.gui.getChat().clearMessages(false);
             }
             case 14 -> {
+                if (PLAYER) {
+                    if (!(mc.screen instanceof VellumScreen)) return false;
+                    var page = VellumAutomation.screen().orElseThrow();
+                    if (!page.exists("#welcome") || !page.click("#close")) throw new AssertionError("Welcome page unavailable");
+                    return true;
+                }
                 if (!layout.replaces(Part.HOTBAR) || layout.x(0) > 40 || layout.y(0) > 50
                         || layout.x(0) != layout.x(3) || layout.y(3) <= layout.y(0))
                     throw new AssertionError("Resource pack did not move the actual hotbar");
@@ -144,6 +171,11 @@ public final class LoopbackProbe implements ClientModInitializer {
                 mc.reloadResourcePacks();
             }
             case 15 -> {
+                if (PLAYER) {
+                    if (mc.screen != null) return false;
+                    finish(mc);
+                    return true;
+                }
                 if (!layout.replaces(Part.XP) || !layout.replaces(Part.HEALTH) || !layout.replaces(Part.HOTBAR))
                     throw new AssertionError("Original layout not restored");
                 if (!SAMPLES) { finish(mc); return true; }
@@ -156,7 +188,7 @@ public final class LoopbackProbe implements ClientModInitializer {
                 if (mc.screen.getClass() != net.minecraft.client.gui.screens.inventory.ContainerScreen.class)
                     throw new AssertionError("Not the vanilla container: " + mc.screen);
                 mc.screen.onClose();
-                command(mc, "twui on");
+                mc.getConnection().sendCommand("twui on");
                 mc.gui.getChat().clearMessages(false);
             }
             case 17 -> {
@@ -349,7 +381,7 @@ public final class LoopbackProbe implements ClientModInitializer {
             }
             case 48 -> {
                 if(mc.screen==null || !mc.screen.getClass().getSimpleName().equals("GemScreen"))return false;
-                jobs(mc,"JOBS"); command(mc,"twui off");
+                jobs(mc,"JOBS"); mc.getConnection().sendCommand("twui off");
             }
             case 49 -> {
                 if (mc.screen != null || skillHud().has("slots") || surface("SkillHud","bar").ready() || surface("TargetHud","bars").ready())
@@ -419,11 +451,6 @@ public final class LoopbackProbe implements ClientModInitializer {
     private void finish(Minecraft mc) {
         LOG.info("PROBE PASSED");
         mc.stop();
-    }
-
-    private static void command(Minecraft mc, String command) throws Exception {
-        var source = (FabricClientCommandSource) mc.getConnection().getSuggestionsProvider();
-        if (ClientCommandManager.getActiveDispatcher().execute(command, source) != 1) throw new AssertionError(command);
     }
 
     private static void capture(Minecraft mc, String name) {

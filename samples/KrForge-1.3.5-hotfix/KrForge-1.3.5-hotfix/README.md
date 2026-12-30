@@ -2,14 +2,14 @@
 
 Paper 1.21.1 的统一装备工坊，以及 Fabric 1.21.1 的客户端界面。服务端要求 Java 21 和 SX-Item 4.5.10。Fabric API 是客户端前置；Vault 与经济插件仅在强化配置收取金币时需要。
 
-> 双端均依赖 TwilightEngine 0.5.0；客户端还需要配套 Vellum。请先在仓库根目录执行 `./build.ps1 -Samples`，使用 `TwilightSamples` 新包。原发行包中的旧 JAR、校验和与验证报告不适用于本分支。详见仓库 `samples/README.md`。
+> 双端均依赖 TwilightEngine 0.6.0；客户端还需要配套 Vellum。请先在仓库根目录执行 `./build.ps1 -Samples`，使用 `TwilightSamples` 新包。原发行包中的旧 JAR、校验和与验证报告不适用于本分支。详见仓库 `samples/README.md`。
 
 ## 安装
 
 1. 备份服务器和玩家数据，停服后移出旧 KrStrengthen / ChaReforge / KrReforge JAR。
 2. 将发布包中的 KrForge-Paper-1.3.5-twilight.jar 放进服务端 plugins。保留 SX-Item。
 3. 客户端把 KrForge-Fabric-1.3.5-twilight.jar 与 Fabric API 放进 Fabric 1.21.1 的 mods。
-4. 在信任的服务器执行 `/twui on` 后输入 `/krforge`。没有装模组的玩家会使用箱子菜单。
+4. 服务端 UI 开启时进服自动连接，直接输入 `/krforge`。没有装模组的玩家会使用箱子菜单。
 
 首次启动读取同一 plugins 目录下的旧插件 config.yml，导入前将配置副本保存至 plugins/KrForge/migration-backup，并生成 migration-report.txt。未找到旧配置时使用本项目随附的“部分配置”。旧插件目录不修改。检测到旧插件仍被服务器加载时，KrForge 会停止启用，防止重复处理同一次操作。
 
